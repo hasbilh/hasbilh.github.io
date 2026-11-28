@@ -1023,22 +1023,34 @@ function artistKey(value) {
 
 function buildArtistCard(name, tracks, index) {
   const card = document.createElement('article');
-  card.className = 'artist-filter-card';
+  card.className = 'disco-card album-card artist-filter-card';
   card.dataset.artistKey = artistKey(name);
   const [start, end] = getGradient(index);
   const profile = spotifyArtistProfiles.get(artistKey(name));
   const image = safeExternalUrl(profile?.image, '');
   card.innerHTML = `
-    <div class="artist-filter-image" style="background:linear-gradient(135deg,${start},${end})">
-      ${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(name)}" loading="lazy">` : `<span>${escapeHtml(makeInitials(name))}</span>`}
+    <div class="disco-cover">
+      ${image
+        ? `<img class="disco-img" src="${escapeHtml(image)}" alt="${escapeHtml(name)}" loading="lazy">`
+        : `<div class="disco-cover-placeholder" style="background:linear-gradient(135deg,${start},${end})">${escapeHtml(makeInitials(name))}</div>`}
     </div>
-    <div class="artist-filter-name">${escapeHtml(name)}</div>
-    <div class="artist-filter-count">${tracks.length} rilisan</div>
+    <div class="disco-info">
+      <div class="disco-title">${escapeHtml(name)}</div>
+      <div class="album-track-count">${tracks.length} rilisan</div>
+    </div>
   `;
   card.addEventListener('click', () => {
     artistBrowserMode = false;
     selectedArtist = name;
-    document.querySelector('.filter-artist-toggle')?.classList.add('active');
+    currentCategory = 'all';
+    currentYear = 'all';
+    document.querySelectorAll('.filter-category').forEach(button => {
+      button.classList.toggle('active', button.dataset.category === 'all');
+    });
+    document.querySelectorAll('#year-filter-buttons .filter-btn').forEach(button => {
+      button.classList.toggle('active', button.dataset.year === 'all');
+    });
+    setYearFiltersDisabled(false);
     currentPage = 1;
     renderDisco('all', 'all', document.getElementById('search-input').value.toLowerCase().trim(), currentSort, 1);
   });
@@ -1058,9 +1070,9 @@ async function loadSpotifyArtistProfiles(names) {
     document.querySelectorAll('.artist-filter-card').forEach(card => {
       const profile = spotifyArtistProfiles.get(card.dataset.artistKey);
       const image = safeExternalUrl(profile?.image, '');
-      const imageBox = card.querySelector('.artist-filter-image');
+      const imageBox = card.querySelector('.disco-cover');
       if (!image || !imageBox) return;
-      imageBox.innerHTML = `<img src="${escapeHtml(image)}" alt="${escapeHtml(profile.spotifyName || profile.name)}" loading="lazy">`;
+      imageBox.innerHTML = `<img class="disco-img" src="${escapeHtml(image)}" alt="${escapeHtml(profile.spotifyName || profile.name)}" loading="lazy">`;
     });
   } catch (error) {
     console.warn('Artist Spotify profiles unavailable:', error);
@@ -1531,36 +1543,18 @@ function setCategoryFiltersDisabled(disabled) {
 document.querySelector('.filter-group').addEventListener('click', (event) => {
   const btn = event.target.closest('.filter-btn');
   if (!btn || btn.disabled) return;
-  if (btn.classList.contains('filter-artist-toggle')) {
-    artistBrowserMode = !artistBrowserMode;
+  if (btn.classList.contains('filter-category')) {
+    const isArtistCategory = btn.dataset.category === 'Artist';
+    artistBrowserMode = isArtistCategory;
     selectedArtist = null;
-    selectedAlbum = null;
-    btn.classList.toggle('active', artistBrowserMode);
-    setYearFiltersDisabled(artistBrowserMode);
-    setCategoryFiltersDisabled(artistBrowserMode);
-    if (artistBrowserMode) {
-      currentYear = 'all';
-      currentCategory = 'all';
-      document.querySelectorAll('#year-filter-buttons .filter-btn').forEach(yearButton => {
-        yearButton.classList.toggle('active', yearButton.dataset.year === 'all');
-      });
-      document.querySelectorAll('.filter-category').forEach(categoryButton => {
-        categoryButton.classList.toggle('active', categoryButton.dataset.category === 'all');
-      });
-    }
-    renderDisco(currentYear, currentCategory, document.getElementById('search-input').value.toLowerCase().trim(), currentSort, 1);
-  } else if (btn.classList.contains('filter-category')) {
-    artistBrowserMode = false;
-    selectedArtist = null;
-    document.querySelector('.filter-artist-toggle')?.classList.remove('active');
     setYearFiltersDisabled(false);
     setCategoryFiltersDisabled(false);
     document.querySelectorAll('.filter-btn.filter-category').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     currentCategory = btn.dataset.category || 'all';
     selectedAlbum = null;
-    setYearFiltersDisabled(currentCategory === 'Album');
-    if (currentCategory === 'Album') {
+    setYearFiltersDisabled(currentCategory === 'Album' || isArtistCategory);
+    if (currentCategory === 'Album' || isArtistCategory) {
       currentYear = 'all';
       document.querySelectorAll('#year-filter-buttons .filter-btn').forEach(yearButton => {
         yearButton.classList.toggle('active', yearButton.dataset.year === 'all');
@@ -1569,7 +1563,6 @@ document.querySelector('.filter-group').addEventListener('click', (event) => {
   } else {
     artistBrowserMode = false;
     selectedArtist = null;
-    document.querySelector('.filter-artist-toggle')?.classList.remove('active');
     setCategoryFiltersDisabled(false);
     document.querySelectorAll('#year-filter-buttons .filter-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');

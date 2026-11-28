@@ -1006,103 +1006,6 @@ let currentPage = 1;
 let filteredItems = [];
 let discographyData = typeof DISCOGRAPHY !== 'undefined' ? DISCOGRAPHY : [];
 let platformMetadata = typeof PLATFORM_METADATA !== 'undefined' ? PLATFORM_METADATA : {};
-let artistBrowserMode = false;
-let selectedArtist = null;
-const spotifyArtistProfiles = new Map();
-
-function getArtistNames(item) {
-  return String(item?.artist || '')
-    .split(/\s*,\s*|\s+(?:feat\.?|ft\.?|featuring|&|x)\s+/i)
-    .map(name => name.trim())
-    .filter(Boolean);
-}
-
-function artistKey(value) {
-  return String(value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-}
-
-function buildArtistCard(name, tracks, index) {
-  const card = document.createElement('article');
-  card.className = 'disco-card album-card artist-filter-card';
-  card.dataset.artistKey = artistKey(name);
-  const [start, end] = getGradient(index);
-  const profile = spotifyArtistProfiles.get(artistKey(name));
-  const image = safeExternalUrl(profile?.image, '');
-  card.innerHTML = `
-    <div class="disco-cover">
-      ${image
-        ? `<img class="disco-img" src="${escapeHtml(image)}" alt="${escapeHtml(name)}" loading="lazy">`
-        : `<div class="disco-cover-placeholder" style="background:linear-gradient(135deg,${start},${end})">${escapeHtml(makeInitials(name))}</div>`}
-    </div>
-    <div class="disco-info">
-      <div class="disco-title">${escapeHtml(name)}</div>
-      <div class="album-track-count">${tracks.length} rilisan</div>
-    </div>
-  `;
-  card.addEventListener('click', () => {
-    artistBrowserMode = false;
-    selectedArtist = name;
-    currentCategory = 'all';
-    currentYear = 'all';
-    document.querySelectorAll('.filter-category').forEach(button => {
-      button.classList.toggle('active', button.dataset.category === 'all');
-    });
-    document.querySelectorAll('#year-filter-buttons .filter-btn').forEach(button => {
-      button.classList.toggle('active', button.dataset.year === 'all');
-    });
-    setYearFiltersDisabled(false);
-    currentPage = 1;
-    renderDisco('all', 'all', document.getElementById('search-input').value.toLowerCase().trim(), currentSort, 1);
-  });
-  return card;
-}
-
-async function loadSpotifyArtistProfiles(names) {
-  const missing = names.filter(name => !spotifyArtistProfiles.has(artistKey(name)));
-  if (!missing.length) return;
-  const params = new URLSearchParams();
-  missing.forEach(name => params.append('name', name));
-  try {
-    const response = await fetch(`${DISCOGRAPHY_API_BASE}/resolve-artist-profiles?${params.toString()}`);
-    if (!response.ok) return;
-    const data = await response.json();
-    (data.profiles || []).forEach(profile => spotifyArtistProfiles.set(artistKey(profile.name), profile));
-    document.querySelectorAll('.artist-filter-card').forEach(card => {
-      const profile = spotifyArtistProfiles.get(card.dataset.artistKey);
-      const image = safeExternalUrl(profile?.image, '');
-      const imageBox = card.querySelector('.disco-cover');
-      if (!image || !imageBox) return;
-      imageBox.innerHTML = `<img class="disco-img" src="${escapeHtml(image)}" alt="${escapeHtml(profile.spotifyName || profile.name)}" loading="lazy">`;
-    });
-  } catch (error) {
-    console.warn('Artist Spotify profiles unavailable:', error);
-  }
-}
-
-function renderArtistBrowser(searchQuery) {
-  const grid = document.getElementById('disco-grid');
-  const groups = new Map();
-  discographyData.forEach(item => {
-    getArtistNames(item).forEach(name => {
-      const key = artistKey(name);
-      if (!groups.has(key)) groups.set(key, { name, tracks: [] });
-      groups.get(key).tracks.push(item);
-    });
-  });
-
-  let artists = [...groups.values()];
-  if (searchQuery) {
-    artists = artists.filter(artist => artist.name.toLowerCase().includes(searchQuery));
-  }
-  artists.sort((a, b) => a.name.localeCompare(b.name));
-
-  if (!artists.length) {
-    grid.innerHTML = `<div class="no-results">${getText('no_results.discography')}</div>`;
-    return;
-  }
-  artists.forEach((artist, index) => grid.appendChild(buildArtistCard(artist.name, artist.tracks, index)));
-  loadSpotifyArtistProfiles(artists.map(artist => artist.name));
-}
 
 async function loadDiscographyDatabase() {
   try {
@@ -1379,11 +1282,6 @@ function renderDisco(filterYear, filterCategory, searchQuery, sortBy, page) {
   const grid = document.getElementById('disco-grid');
   grid.innerHTML = '';
 
-  if (artistBrowserMode) {
-    renderArtistBrowser(searchQuery);
-    return;
-  }
-
   if (filterCategory === 'Album' && !selectedAlbum) {
     renderAlbumBrowser(searchQuery, sortBy);
     return;
@@ -1396,11 +1294,6 @@ function renderDisco(filterYear, filterCategory, searchQuery, sortBy, page) {
   } else {
     if (filterYear !== 'all') items = items.filter(i => String(i.year) === filterYear);
     if (filterCategory && filterCategory !== 'all') items = items.filter(i => i.type === filterCategory);
-  }
-
-  if (selectedArtist) {
-    const selectedKey = artistKey(selectedArtist);
-    items = items.filter(item => getArtistNames(item).some(name => artistKey(name) === selectedKey));
   }
 
   // Search filter
@@ -1533,37 +1426,22 @@ function setYearFiltersDisabled(disabled) {
   });
 }
 
-function setCategoryFiltersDisabled(disabled) {
-  document.querySelectorAll('.filter-category').forEach(categoryButton => {
-    categoryButton.disabled = disabled;
-    categoryButton.setAttribute('aria-disabled', disabled ? 'true' : 'false');
-  });
-}
-
 document.querySelector('.filter-group').addEventListener('click', (event) => {
   const btn = event.target.closest('.filter-btn');
   if (!btn || btn.disabled) return;
   if (btn.classList.contains('filter-category')) {
-    const isArtistCategory = btn.dataset.category === 'Artist';
-    artistBrowserMode = isArtistCategory;
-    selectedArtist = null;
-    setYearFiltersDisabled(false);
-    setCategoryFiltersDisabled(false);
     document.querySelectorAll('.filter-btn.filter-category').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     currentCategory = btn.dataset.category || 'all';
     selectedAlbum = null;
-    setYearFiltersDisabled(currentCategory === 'Album' || isArtistCategory);
-    if (currentCategory === 'Album' || isArtistCategory) {
+    setYearFiltersDisabled(currentCategory === 'Album');
+    if (currentCategory === 'Album') {
       currentYear = 'all';
       document.querySelectorAll('#year-filter-buttons .filter-btn').forEach(yearButton => {
         yearButton.classList.toggle('active', yearButton.dataset.year === 'all');
       });
     }
   } else {
-    artistBrowserMode = false;
-    selectedArtist = null;
-    setCategoryFiltersDisabled(false);
     document.querySelectorAll('#year-filter-buttons .filter-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     currentYear = btn.dataset.year || 'all';

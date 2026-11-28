@@ -1430,7 +1430,6 @@ document.querySelector('.filter-group').addEventListener('click', (event) => {
   const btn = event.target.closest('.filter-btn');
   if (!btn || btn.disabled) return;
   if (btn.classList.contains('filter-category')) {
-    setYearFiltersDisabled(false);
     document.querySelectorAll('.filter-btn.filter-category').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     currentCategory = btn.dataset.category || 'all';
@@ -1482,39 +1481,24 @@ function getYouTubeIdFromUrl(value) {
   }
 }
 
-function isExcludedYouTubeVideo(video) {
-  const title = String(video?.title || '').toLowerCase();
-  const link = String(video?.link || '').toLowerCase();
-  const type = String(video?.type || video?.liveBroadcastContent || '').toLowerCase();
-  const isShort = video?.isShort === true
-    || /\/shorts(?:\/|$)/.test(link)
-    || /(^|[\s#[\[(])shorts?([\s\]#)\].,!?:;]|$)/i.test(title);
-  const isLive = video?.isLive === true
-    || /live|livestream|live stream|siaran langsung|streaming langsung/.test(type)
-    || /(^|[\s#[\[(])live(?:[\s\]#)\].,!?:;]|$)|livestream|live stream|siaran langsung|streaming langsung/i.test(title);
-  return isShort || isLive;
-}
-
 function parseYouTubeXml(xmlText) {
   const xml = new DOMParser().parseFromString(xmlText, 'text/xml');
   return Array.from(xml.getElementsByTagNameNS('*', 'entry')).map(entry => {
     const videoId = entry.getElementsByTagNameNS('*', 'videoId')[0]?.textContent || '';
     const title = entry.getElementsByTagNameNS('*', 'title')[0]?.textContent || '';
     const published = entry.getElementsByTagNameNS('*', 'published')[0]?.textContent || '';
-    const link = entry.getElementsByTagNameNS('*', 'link')[0]?.getAttribute('href') || '';
     return {
       id: videoId,
       title,
-      link,
       date: new Date(published).getFullYear() || '',
     };
-  }).filter(video => normalizeYouTubeId(video.id) && !isExcludedYouTubeVideo(video));
+  }).filter(video => normalizeYouTubeId(video.id));
 }
 
 function renderVideos(videos) {
   const grid = document.getElementById('videos-grid');
   grid.innerHTML = '';
-  const validVideos = (videos || []).filter(v => normalizeYouTubeId(v.id) && !isExcludedYouTubeVideo(v));
+  const validVideos = (videos || []).filter(v => normalizeYouTubeId(v.id));
   if (validVideos.length === 0) {
     grid.innerHTML = `<div class="no-results">${getText('no_results.videos')} <a href="${CHANNEL_URL}" target="_blank" rel="noopener noreferrer" style="color:var(--accent2)">${getText('videos.open_channel')}</a></div>`;
     return;
@@ -1596,11 +1580,8 @@ async function fetchYouTubeRSS() {
     const videos = (data.items || []).map(item => ({
       id: getYouTubeIdFromUrl(item.link || item.guid || ''),
       title: item.title || '',
-      link: item.link || item.guid || '',
-      type: item.type || item.liveBroadcastContent || item.category || '',
-      isShort: /\/shorts(?:\/|$)/i.test(item.link || item.guid || ''),
       date: new Date(item.pubDate || '').getFullYear() || '',
-    })).filter(video => video.id && !isExcludedYouTubeVideo(video));
+    })).filter(video => video.id);
     if (videos.length > 0) {
       renderVideos(videos);
       return;

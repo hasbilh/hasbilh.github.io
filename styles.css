@@ -3783,3 +3783,48 @@
   .section-label {
     display: none;
   }
+/* Artist filter browser */
+.artist-filter-card {
+  cursor: pointer;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 14px;
+  background: rgba(15,23,42,.72);
+  transition: transform .2s ease, border-color .2s ease, background .2s ease;
+}
+.artist-filter-card:hover,
+.artist-filter-card:focus-within {
+  transform: translateY(-4px);
+  border-color: rgba(255,255,255,.34);
+  background: rgba(30,41,59,.9);
+}
+.artist-filter-image {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  color: #fff;
+  font-size: clamp(24px, 5vw, 44px);
+  font-weight: 800;
+}
+.artist-filter-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.artist-filter-name {
+  margin-top: 12px;
+  overflow: hidden;
+  color: var(--text, #fff);
+  font-size: 15px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.artist-filter-count {
+  margin-top: 4px;
+  color: var(--muted, #94a3b8);
+  font-size: 12px;
+}

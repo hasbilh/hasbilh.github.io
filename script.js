@@ -205,6 +205,33 @@ function safeExternalUrl(value, fallback = '#') {
   }
 }
 
+function openInExternalBrowser(event) {
+  event?.preventDefault();
+  const targetUrl = window.location.href;
+  const isAndroid = /Android/i.test(navigator.userAgent || '');
+
+  if (!isAndroid) {
+    const opened = window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    if (!opened) window.location.href = targetUrl;
+    return;
+  }
+
+  try {
+    const target = new URL(targetUrl);
+    const intentUrl = `intent://${target.host}${target.pathname}${target.search}${target.hash}#Intent;scheme=https;end`;
+    window.location.href = intentUrl;
+  } catch (_) {
+    window.open(targetUrl, '_blank', 'noopener,noreferrer');
+  }
+  window.setTimeout(() => {
+    if (!document.hidden) window.open(targetUrl, '_blank', 'noopener,noreferrer');
+  }, 700);
+}
+
+function externalBrowserFallbackMarkup() {
+  return `<a class="data-fallback-browser" href="${escapeHtml(window.location.href)}" onclick="openInExternalBrowser(event)">${escapeHtml(getText('fallback.open_browser'))} ↗</a>`;
+}
+
 function getReleaseSlug(item) {
   return `${item?.title || ''}-${item?.artist || ''}`
     .toLowerCase()
@@ -387,6 +414,7 @@ let persistentDuration = 0;
 let spotifyTopTracks = null;
 let spotifyArtist = null;
 let topTracksLoading = true;
+let topTracksWorkerFailed = false;
 
 function hideSpotifyControllerFrame() {
   const host = document.getElementById('spotify-hidden-player');
@@ -514,10 +542,12 @@ async function loadAboutTopTracks() {
       .map(normalizeSpotifyTopTrack)
       .filter(Boolean);
     if (!spotifyTopTracks.length) throw new Error('Top Tracks API mengembalikan daftar kosong');
+    topTracksWorkerFailed = false;
   } catch (error) {
     console.warn('Using discography fallback for Top Tracks:', error);
     spotifyArtist = null;
     spotifyTopTracks = [];
+    topTracksWorkerFailed = true;
   } finally {
     topTracksLoading = false;
     renderAboutTopTracks();
@@ -573,7 +603,7 @@ function renderAboutTopTracks() {
 
   const tracks = getAboutTopTracks();
   if (!tracks.length) {
-    list.innerHTML = `<div class="about-top-tracks-empty">${escapeHtml(getText('about.top_tracks_empty'))}</div>`;
+    list.innerHTML = `<div class="about-top-tracks-empty">${escapeHtml(getText('about.top_tracks_empty'))}${topTracksWorkerFailed ? externalBrowserFallbackMarkup() : ''}</div>`;
     return;
   }
 
@@ -1201,6 +1231,7 @@ let filteredItems = [];
 let discographyData = typeof DISCOGRAPHY !== 'undefined' ? DISCOGRAPHY : [];
 let platformMetadata = typeof PLATFORM_METADATA !== 'undefined' ? PLATFORM_METADATA : {};
 let discographyLoading = true;
+let discographyWorkerFailed = false;
 
 function renderDiscographyLoadingState() {
   const grid = document.getElementById('disco-grid');
@@ -1225,6 +1256,7 @@ async function loadDiscographyDatabase() {
 
     discographyData = data.discography;
     platformMetadata = data.platformMetadata || {};
+    discographyWorkerFailed = false;
   } catch (error) {
     console.warn('Using local discography fallback:', error);
     try {
@@ -1236,8 +1268,10 @@ async function loadDiscographyDatabase() {
 
       discographyData = data.discography;
       platformMetadata = data.platformMetadata || {};
+      discographyWorkerFailed = false;
     } catch (fallbackError) {
       console.warn('Using bundled discography fallback:', fallbackError);
+      discographyWorkerFailed = true;
     }
   }
 }
@@ -1445,7 +1479,7 @@ function renderAlbumBrowser(searchQuery, sortBy) {
   });
 
   if (albums.length === 0) {
-    grid.innerHTML = `<div class="no-results">${getText('no_results.discography')}</div>`;
+    grid.innerHTML = `<div class="no-results">${getText('no_results.discography')}${discographyWorkerFailed ? externalBrowserFallbackMarkup() : ''}</div>`;
     return;
   }
 
@@ -1518,7 +1552,7 @@ function renderDisco(filterYear, filterCategory, searchQuery, sortBy, page) {
   filteredItems = items;
 
   if (items.length === 0) {
-    grid.innerHTML = `<div class="no-results">${getText('no_results.discography')}</div>`;
+    grid.innerHTML = `<div class="no-results">${getText('no_results.discography')}${discographyWorkerFailed ? externalBrowserFallbackMarkup() : ''}</div>`;
     return;
   }
 

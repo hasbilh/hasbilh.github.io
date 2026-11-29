@@ -4074,6 +4074,16 @@
     font-size: 11px;
   }
 
+  .data-fallback-browser {
+    display: inline-flex;
+    margin-left: 12px;
+    color: var(--accent2);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .data-fallback-browser:hover { color: var(--white); }
+
   .video-category {
     display: inline-flex;
     margin-bottom: 8px;

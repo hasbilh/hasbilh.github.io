@@ -3858,6 +3858,81 @@
     text-transform: uppercase;
   }
 
+  .about-top-tracks-artist {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    min-height: 154px;
+    padding: 0 0 24px;
+  }
+
+  .about-top-tracks-artist-image-wrap {
+    position: relative;
+    flex: 0 0 152px;
+    width: 152px;
+    height: 152px;
+    overflow: hidden;
+    border-radius: 8px;
+    background: #050608;
+  }
+
+  .about-top-tracks-artist-image,
+  .about-top-tracks-artist-placeholder {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .about-top-tracks-artist-placeholder {
+    display: grid;
+    place-items: center;
+    color: rgba(255, 255, 255, 0.72);
+    font-family: var(--font-title);
+    font-size: 30px;
+    letter-spacing: 2px;
+    background: linear-gradient(145deg, #101216, #050608);
+  }
+
+  .about-top-tracks-artist-copy {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+  }
+
+  .about-top-tracks-artist-copy h3 {
+    margin: 0;
+    color: var(--white);
+    font-family: var(--font-title);
+    font-size: clamp(24px, 3vw, 34px);
+    line-height: 1;
+  }
+
+  .about-top-tracks-artist-copy p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  .about-top-tracks-follow {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    padding: 0 16px;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 4px;
+    color: var(--white);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+
+  .about-top-tracks-follow:hover {
+    border-color: var(--white);
+    background: rgba(255, 255, 255, 0.08);
+  }
+
   .about-top-tracks-list { display: grid; gap: 6px; }
   .about-track-row {
     display: grid;
@@ -3964,6 +4039,9 @@
   }
 
   @media (max-width: 520px) {
+    .about-top-tracks-artist { gap: 16px; min-height: 112px; padding-bottom: 18px; }
+    .about-top-tracks-artist-image-wrap { flex-basis: 112px; width: 112px; height: 112px; }
+    .about-top-tracks-artist-copy h3 { font-size: 24px; }
     .about-track-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
     .about-track-spotify { margin-left: 72px; }
     .about-track-main { grid-template-columns: 24px 40px minmax(0, 1fr) 24px 40px; gap: 8px; }

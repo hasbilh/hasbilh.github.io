@@ -385,6 +385,7 @@ let persistentPlaying = false;
 let persistentPosition = 0;
 let persistentDuration = 0;
 let spotifyTopTracks = null;
+let spotifyArtist = null;
 let topTracksLoading = true;
 
 function hideSpotifyControllerFrame() {
@@ -508,16 +509,45 @@ async function loadAboutTopTracks() {
     const response = await fetchWithTimeout(`${DISCOGRAPHY_API_BASE}/top-tracks?market=ID&v=20261129-artwork`, { cache: 'no-store' }, 8000);
     if (!response.ok) throw new Error(`Top Tracks API HTTP ${response.status}`);
     const body = await response.json();
+    spotifyArtist = body.artist || null;
     spotifyTopTracks = (Array.isArray(body.tracks) ? body.tracks : [])
       .map(normalizeSpotifyTopTrack)
       .filter(Boolean);
     if (!spotifyTopTracks.length) throw new Error('Top Tracks API mengembalikan daftar kosong');
   } catch (error) {
     console.warn('Using discography fallback for Top Tracks:', error);
+    spotifyArtist = null;
     spotifyTopTracks = [];
   } finally {
     topTracksLoading = false;
     renderAboutTopTracks();
+  }
+}
+
+function renderAboutTopTracksArtist() {
+  const image = document.getElementById('about-top-tracks-artist-image');
+  const placeholder = document.querySelector('.about-top-tracks-artist-placeholder');
+  const name = document.getElementById('about-top-tracks-artist-name');
+  const follow = document.getElementById('about-top-tracks-follow');
+  const safeImage = safeExternalUrl(spotifyArtist?.image, '');
+  const safeArtistUrl = safeExternalUrl(spotifyArtist?.external_url, 'https://open.spotify.com/artist/0368tIB0tl0hcEp1ugjBiY');
+
+  if (name) name.textContent = spotifyArtist?.name || 'Hasbi LH';
+  if (follow) follow.href = safeArtistUrl;
+  if (image) {
+    if (safeImage) {
+      image.src = safeImage;
+      image.hidden = false;
+      image.onerror = () => {
+        image.hidden = true;
+        if (placeholder) placeholder.hidden = false;
+      };
+      if (placeholder) placeholder.hidden = true;
+    } else {
+      image.removeAttribute('src');
+      image.hidden = true;
+      if (placeholder) placeholder.hidden = false;
+    }
   }
 }
 
@@ -534,6 +564,7 @@ function replaceAboutTrackCover(container, title) {
 function renderAboutTopTracks() {
   const list = document.getElementById('about-top-tracks-list');
   if (!list) return;
+  renderAboutTopTracksArtist();
 
   if (topTracksLoading) {
     list.innerHTML = `<div class="about-top-tracks-loading">${escapeHtml(getText('about.top_tracks_loading'))}</div>`;

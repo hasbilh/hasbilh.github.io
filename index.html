@@ -40,7 +40,7 @@
 </script>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-<link rel="stylesheet" href="styles.css?v=20261129-top-tracks">
+<link rel="stylesheet" href="styles.css?v=20261129-top-tracks-artist-header">
 </head>
 <body>
 
@@ -117,6 +117,18 @@
 
   <div class="disco-controls reveal reveal-delay-1">
     <div class="about-top-tracks" aria-labelledby="about-top-tracks-title">
+      <div class="about-top-tracks-artist">
+        <div class="about-top-tracks-artist-image-wrap">
+          <img id="about-top-tracks-artist-image" class="about-top-tracks-artist-image" alt="Hasbi LH" loading="lazy" hidden>
+          <span class="about-top-tracks-artist-placeholder" aria-hidden="true">HLH</span>
+        </div>
+        <div class="about-top-tracks-artist-copy">
+          <h3 id="about-top-tracks-artist-name">Hasbi LH</h3>
+          <p data-i18n="about.top_tracks">Top tracks</p>
+          <a id="about-top-tracks-follow" class="about-top-tracks-follow" href="https://open.spotify.com/artist/0368tIB0tl0hcEp1ugjBiY" target="_blank" rel="noopener noreferrer" data-i18n="about.follow_artist">Follow</a>
+        </div>
+      </div>
+
       <div class="about-top-tracks-heading">
         <p class="filter-label" id="about-top-tracks-title" data-i18n="about.top_tracks">Top Tracks</p>
         <span class="about-top-tracks-meta" data-i18n="about.top_tracks_meta">Studio playlist</span>
@@ -513,9 +525,9 @@
   </div>
 </div>
 
-<script src="data/translations.js?v=20261129-top-tracks"></script>
+<script src="data/translations.js?v=20261129-top-tracks-artist-header"></script>
 <script src="data/video-data.js?v=20260616-2"></script>
 <script src="https://open.spotify.com/embed/iframe-api/v1" async></script>
-<script src="script.js?v=20261129-spotify-top-tracks-artwork"></script>
+<script src="script.js?v=20261129-spotify-top-tracks-artist-header"></script>
 </body>
 </html>

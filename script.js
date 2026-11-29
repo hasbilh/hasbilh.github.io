@@ -225,6 +225,16 @@ function getReleaseShortCode(item) {
 
 const DISCOGRAPHY_API_BASE = 'https://hasbi-discography-api.21stvengenz.workers.dev';
 
+async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 function getSmartlinkUrl(item) {
   const url = new URL(`/link/${getReleaseShortCode(item)}/`, DISCOGRAPHY_API_BASE);
   return url.href;
@@ -318,6 +328,7 @@ function buildCard(item, index, isProduced) {
     </div>
     <div class="disco-info">
       <div class="disco-title">${safeTitle}${artistLine}</div>
+      ${isProduced ? `<div class="disco-role">${escapeHtml(getText('discography.produced_by'))}</div>` : ''}
       <div class="disco-meta">
           <span class="disco-year">${escapeHtml(yearLabel)}</span>
           <span class="${typeClass}">${escapeHtml(typeLabel)}</span>
@@ -366,6 +377,7 @@ let currentMiniVideo = null;
 let spotifyController = null;
 let spotifyControllerReady = false;
 let pendingSpotifyTrackId = null;
+let pendingSpotifyLoadId = null;
 let persistentSpotifyTrackId = null;
 let persistentDiscographyItem = null;
 let persistentPlaying = false;
@@ -448,7 +460,76 @@ function setPersistentTrackInfo(item) {
       ? `https://open.spotify.com/track/${item.spotifyTrackId}`
       : 'https://open.spotify.com/';
     source.href = spotifyUrl;
-    source.textContent = 'Buka di Spotify';
+    source.textContent = getText('player.open_spotify');
+  }
+  if (!safeCover && item?.spotifyTrackId) {
+    resolveCoverFromSpotify(item).then(url => {
+      if (!url || !cover || persistentDiscographyItem !== item) return;
+      cover.src = url;
+      cover.alt = item.title || '';
+      cover.hidden = false;
+    });
+  }
+}
+
+function getFeaturedRelease() {
+  const release = discographyData
+    .filter(item => item?.spotifyTrackId && /^[A-Za-z0-9]{22}$/.test(item.spotifyTrackId))
+    .slice()
+    .sort((a, b) => (b.releaseDate || '').localeCompare(a.releaseDate || ''))[0];
+  return release || {
+    title: 'Greesel Lutuna',
+    artist: 'Hasbi LH',
+    spotifyTrackId: '5BVAoJTekW7SaS9bMOrUCr',
+    type: 'Solo',
+  };
+}
+
+function populateFeaturedRelease(item) {
+  if (!item) return;
+  const card = document.getElementById('featured-release');
+  const title = document.getElementById('featured-release-title');
+  const artist = document.getElementById('featured-release-artist');
+  const cover = document.getElementById('featured-release-cover');
+  const placeholder = document.getElementById('featured-release-placeholder');
+  const source = document.getElementById('featured-release-link');
+  if (!card || !title || !artist) return;
+  card.hidden = false;
+  title.textContent = item.title || 'Featured release';
+  artist.textContent = `${item.artist || 'Hasbi LH'}${item.year ? ` · ${item.year}` : ''}`;
+  const spotifyUrl = `https://open.spotify.com/track/${item.spotifyTrackId}`;
+  if (source) source.href = spotifyUrl;
+  const applyCover = url => {
+    if (!url) return;
+    if (cover) {
+      cover.src = url;
+      cover.alt = item.title || '';
+      cover.hidden = false;
+    }
+    if (placeholder) placeholder.hidden = true;
+  };
+  applyCover(safeExternalUrl(item.cover, ''));
+  if (!item.cover) resolveCoverFromSpotify(item).then(applyCover);
+  const playButton = document.getElementById('featured-release-play');
+  if (playButton) {
+    playButton.onclick = () => playDiscographyItem(item);
+  }
+}
+
+function setDefaultPersistentTrack(item) {
+  if (!item?.spotifyTrackId) return;
+  persistentSpotifyTrackId = item.spotifyTrackId;
+  persistentDiscographyItem = item;
+  persistentPlaying = false;
+  persistentPosition = 0;
+  persistentDuration = 0;
+  setPersistentTrackInfo(item);
+  showPersistentPlayer();
+  updatePersistentPlayerUi();
+  if (spotifyControllerReady) loadSpotifyTrack(item.spotifyTrackId);
+  else {
+    pendingSpotifyLoadId = item.spotifyTrackId;
+    initSpotifyController();
   }
 }
 
@@ -473,6 +554,10 @@ function initSpotifyController(IFrameAPI = window.SpotifyIframeApi) {
           const trackId = pendingSpotifyTrackId;
           pendingSpotifyTrackId = null;
           playSpotifyTrack(trackId);
+        } else if (pendingSpotifyLoadId) {
+          const trackId = pendingSpotifyLoadId;
+          pendingSpotifyLoadId = null;
+          loadSpotifyTrack(trackId);
         }
       });
       spotifyController.addListener('playback_update', event => {
@@ -493,12 +578,24 @@ function playSpotifyTrack(trackId) {
     initSpotifyController();
     return;
   }
-  spotifyController.loadUri(`spotify:track:${trackId}`);
-  spotifyController.play();
+  Promise.resolve(spotifyController.loadUri(`spotify:track:${trackId}`)).catch(() => {});
+  Promise.resolve(spotifyController.play()).catch(() => {});
+}
+
+function loadSpotifyTrack(trackId) {
+  if (!trackId) return;
+  if (!spotifyController || !spotifyControllerReady) {
+    pendingSpotifyLoadId = trackId;
+    initSpotifyController();
+    return;
+  }
+  Promise.resolve(spotifyController.loadUri(`spotify:track:${trackId}`)).catch(() => {});
+  persistentPlaying = false;
+  updatePersistentPlayerUi();
 }
 
 function pauseSpotifyTrack() {
-  spotifyController?.pause?.();
+  Promise.resolve(spotifyController?.pause?.()).catch(() => {});
   persistentPlaying = false;
   updatePersistentPlayerUi();
 }
@@ -509,7 +606,7 @@ function resumeSpotifyTrack() {
     playSpotifyTrack(persistentSpotifyTrackId);
     return;
   }
-  spotifyController.resume?.();
+  Promise.resolve(spotifyController.resume?.()).catch(() => {});
   persistentPlaying = true;
   updatePersistentPlayerUi();
 }
@@ -528,6 +625,7 @@ function stopPersistentPlayer() {
   if (!player) return;
   pauseSpotifyTrack();
   pendingSpotifyTrackId = null;
+  pendingSpotifyLoadId = null;
   persistentSpotifyTrackId = null;
   persistentDiscographyItem = null;
   persistentPlaying = false;
@@ -1009,7 +1107,7 @@ let platformMetadata = typeof PLATFORM_METADATA !== 'undefined' ? PLATFORM_METAD
 
 async function loadDiscographyDatabase() {
   try {
-    const response = await fetch(`${DISCOGRAPHY_API_BASE}/discography`, { cache: 'no-store' });
+    const response = await fetchWithTimeout(`${DISCOGRAPHY_API_BASE}/discography`, { cache: 'no-store' });
     if (!response.ok) throw new Error('Failed to load discography database');
 
     const data = await response.json();
@@ -1020,7 +1118,7 @@ async function loadDiscographyDatabase() {
   } catch (error) {
     console.warn('Using local discography fallback:', error);
     try {
-      const response = await fetch('data/discography.json', { cache: 'no-store' });
+      const response = await fetchWithTimeout('data/discography.json', { cache: 'no-store' }, 2500);
       if (!response.ok) throw new Error('Failed to load local discography database');
 
       const data = await response.json();
@@ -1039,9 +1137,15 @@ async function initDiscography() {
   if (grid) {
     grid.innerHTML = '<div class="loading-spinner-full"><div class="spinner"></div></div>';
   }
+  const initialFeaturedRelease = getFeaturedRelease();
+  populateFeaturedRelease(initialFeaturedRelease);
+  setDefaultPersistentTrack(initialFeaturedRelease);
   await loadDiscographyDatabase();
   renderYearFilters();
   renderDisco('all', 'all', '', 'date-desc', 1);
+  const featuredRelease = getFeaturedRelease();
+  populateFeaturedRelease(featuredRelease);
+  setDefaultPersistentTrack(featuredRelease);
 }
 
 function renderYearFilters() {
@@ -1430,6 +1534,7 @@ document.querySelector('.filter-group').addEventListener('click', (event) => {
   const btn = event.target.closest('.filter-btn');
   if (!btn || btn.disabled) return;
   if (btn.classList.contains('filter-category')) {
+    setYearFiltersDisabled(false);
     document.querySelectorAll('.filter-btn.filter-category').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     currentCategory = btn.dataset.category || 'all';
@@ -1481,27 +1586,48 @@ function getYouTubeIdFromUrl(value) {
   }
 }
 
+function isExcludedYouTubeVideo(video) {
+  const title = String(video?.title || '').toLowerCase();
+  const link = String(video?.link || '').toLowerCase();
+  const type = String(video?.type || video?.liveBroadcastContent || '').toLowerCase();
+  const isShort = video?.isShort === true
+    || /\/shorts(?:\/|$)/.test(link)
+    || /(^|[\s#[\[(])shorts?([\s\]#)\].,!?:;]|$)/i.test(title);
+  const isLive = video?.isLive === true
+    || /live|livestream|live stream|siaran langsung|streaming langsung/.test(type)
+    || /(^|[\s#[\[(])live(?:[\s\]#)\].,!?:;]|$)|livestream|live stream|siaran langsung|streaming langsung/i.test(title);
+  return isShort || isLive;
+}
+
 function parseYouTubeXml(xmlText) {
   const xml = new DOMParser().parseFromString(xmlText, 'text/xml');
   return Array.from(xml.getElementsByTagNameNS('*', 'entry')).map(entry => {
     const videoId = entry.getElementsByTagNameNS('*', 'videoId')[0]?.textContent || '';
     const title = entry.getElementsByTagNameNS('*', 'title')[0]?.textContent || '';
     const published = entry.getElementsByTagNameNS('*', 'published')[0]?.textContent || '';
+    const link = entry.getElementsByTagNameNS('*', 'link')[0]?.getAttribute('href') || '';
     return {
       id: videoId,
       title,
+      link,
       date: new Date(published).getFullYear() || '',
     };
-  }).filter(video => normalizeYouTubeId(video.id));
+  }).filter(video => normalizeYouTubeId(video.id) && !isExcludedYouTubeVideo(video));
 }
 
-function renderVideos(videos) {
+function renderVideos(videos, state = 'ready') {
   const grid = document.getElementById('videos-grid');
   grid.innerHTML = '';
-  const validVideos = (videos || []).filter(v => normalizeYouTubeId(v.id));
+  const validVideos = (videos || []).filter(v => normalizeYouTubeId(v.id) && !isExcludedYouTubeVideo(v));
   if (validVideos.length === 0) {
-    grid.innerHTML = `<div class="no-results">${getText('no_results.videos')} <a href="${CHANNEL_URL}" target="_blank" rel="noopener noreferrer" style="color:var(--accent2)">${getText('videos.open_channel')}</a></div>`;
+    grid.innerHTML = `<div class="youtube-fallback"><strong>${getText('no_results.videos')}</strong><a href="${CHANNEL_URL}" target="_blank" rel="noopener noreferrer">${getText('videos.open_channel')}</a></div>`;
     return;
+  }
+  if (state === 'fallback') {
+    const notice = document.createElement('div');
+    notice.className = 'youtube-feed-notice';
+    notice.textContent = getText('videos.fallback');
+    grid.appendChild(notice);
   }
   validVideos.slice(0, 10).forEach(v => {
     const card = document.createElement('div');
@@ -1580,8 +1706,11 @@ async function fetchYouTubeRSS() {
     const videos = (data.items || []).map(item => ({
       id: getYouTubeIdFromUrl(item.link || item.guid || ''),
       title: item.title || '',
+      link: item.link || item.guid || '',
+      type: item.type || item.liveBroadcastContent || item.category || '',
+      isShort: /\/shorts(?:\/|$)/i.test(item.link || item.guid || ''),
       date: new Date(item.pubDate || '').getFullYear() || '',
-    })).filter(video => video.id);
+    })).filter(video => video.id && !isExcludedYouTubeVideo(video));
     if (videos.length > 0) {
       renderVideos(videos);
       return;
@@ -1605,7 +1734,7 @@ async function fetchYouTubeRSS() {
   } catch(_) {}
 
   // Static fallback
-  renderVideos(FALLBACK_VIDEOS);
+  renderVideos(FALLBACK_VIDEOS, 'fallback');
 }
 
 fetchYouTubeRSS();

@@ -40,7 +40,7 @@
 </script>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-<link rel="stylesheet" href="styles.css?v=20260616-26">
+<link rel="stylesheet" href="styles.css?v=20261129-design-audit">
 </head>
 <body>
 
@@ -103,6 +103,23 @@
     <a href="#platforms" class="btn-outline" data-i18n="cta.listen">Dengarkan Sekarang</a>
   </div>
 
+  <article class="featured-release" id="featured-release" hidden>
+    <div class="featured-release-art">
+      <img id="featured-release-cover" src="" alt="" loading="eager" hidden>
+      <div class="featured-release-placeholder" id="featured-release-placeholder" aria-hidden="true">HL</div>
+      <span class="featured-release-badge" data-i18n="featured.badge">FEATURED RELEASE</span>
+    </div>
+    <div class="featured-release-body">
+      <p class="featured-release-kicker" data-i18n="featured.kicker">Now in rotation</p>
+      <h2 id="featured-release-title">—</h2>
+      <p id="featured-release-artist">—</p>
+      <div class="featured-release-actions">
+        <button class="btn-primary featured-release-play" id="featured-release-play" type="button" data-i18n="featured.play">Putar rilisan</button>
+        <a class="featured-release-link" id="featured-release-link" href="https://open.spotify.com/" target="_blank" rel="noopener noreferrer" data-i18n="featured.open">Buka Spotify ↗</a>
+      </div>
+    </div>
+  </article>
+
 </div>
 
 <div class="divider"></div>
@@ -110,7 +127,7 @@
 <!-- ABOUT -->
 <section id="about">
   <div class="reveal">
-    <p class="section-label" data-i18n="label.about">// 01 — Tentang</p>
+    <p class="section-label" data-i18n="label.about">TRACK 01 — TENTANG</p>
     <h2 class="section-title" data-i18n="title.about">ABOUT THE<br>ARTIST</h2>
   </div>
 
@@ -160,7 +177,7 @@
 <!-- DISCOGRAPHY -->
 <section id="discography">
   <div class="reveal">
-    <p class="section-label" data-i18n="label.discography">// 02 — Lagu</p>
+    <p class="section-label" data-i18n="label.discography">TRACK 02 — LAGU</p>
     <h2 class="section-title" data-i18n="title.discography">DISKOGRAFI</h2>
     <p class="section-intro" data-i18n="discography.intro">
       Daftar lengkap rilisan mandiri Hasbi LH, lagu-lagu grup musik yang pernah dianggotai Hasbi LH, serta lagu-lagu dari artis lain yang musiknya diproduksi oleh Hasbi LH
@@ -189,8 +206,8 @@
         <button class="filter-btn" data-year="2014">2014</button>
         <button class="filter-btn" data-year="2013">2013</button>
       </div>
-      <p class="filter-label" data-i18n="label.category">
-        Kategori
+      <p class="filter-label" data-i18n="label.role">
+        Peran / Kategori
       </p>
       <div class="filter-buttons">
         <button class="filter-btn filter-category active" data-category="all" data-i18n="filter.category.all">Semua</button>
@@ -224,7 +241,7 @@
 
 <section id="filmography">
   <div class="reveal">
-    <p class="section-label" data-i18n="label.filmography">// 03 — Film</p>
+    <p class="section-label" data-i18n="label.filmography">TRACK 03 — FILM</p>
     <h2 class="section-title" data-i18n="title.filmography">FILMOGRAFI</h2>
     <p class="section-intro" data-i18n="film.intro">
       Daftar film yang melibatkan Hasbi LH.
@@ -287,9 +304,9 @@
   <div class="persistent-player-track">
     <img class="persistent-player-cover" id="persistent-player-cover" src="" alt="" hidden>
     <div class="persistent-player-info">
-      <button class="persistent-player-title" id="persistent-player-title" type="button">Pilih lagu</button>
-      <span id="persistent-player-artist"></span>
-      <a class="persistent-player-source" id="persistent-player-source" href="https://open.spotify.com/" target="_blank" rel="noopener noreferrer">Buka di Spotify</a>
+      <button class="persistent-player-title" id="persistent-player-title" type="button" data-i18n="player.default_title">Featured release</button>
+      <span id="persistent-player-artist">Hasbi LH</span>
+      <a class="persistent-player-source" id="persistent-player-source" href="https://open.spotify.com/" target="_blank" rel="noopener noreferrer" data-i18n="player.open_spotify">Buka di Spotify</a>
     </div>
   </div>
   <div class="persistent-player-controls">
@@ -327,15 +344,19 @@
 <!-- VIDEOS -->
 <section id="videos">
   <div class="reveal">
-    <p class="section-label" data-i18n="label.video">// 04 — Video</p>
+    <p class="section-label" data-i18n="label.video">TRACK 04 — VIDEO</p>
     <h2 class="section-title" data-i18n="title.videos">YOUTUBE</h2>
-    <p class="section-intro">
-      YouTube RSS feed
+    <p class="section-intro" data-i18n="videos.intro">
+      Kumpulan video terbaru dari YouTube.
     </p>
   </div>
 
   <div id="videos-grid" class="videos-grid reveal reveal-delay-1">
-    <div class="loading-spinner loading-spinner-full"><div class="spinner"></div></div>
+    <div class="youtube-skeleton" aria-hidden="true"><div class="youtube-skeleton-thumb"></div><div class="youtube-skeleton-line"></div><div class="youtube-skeleton-line short"></div></div>
+    <div class="youtube-skeleton" aria-hidden="true"><div class="youtube-skeleton-thumb"></div><div class="youtube-skeleton-line"></div><div class="youtube-skeleton-line short"></div></div>
+    <div class="youtube-skeleton" aria-hidden="true"><div class="youtube-skeleton-thumb"></div><div class="youtube-skeleton-line"></div><div class="youtube-skeleton-line short"></div></div>
+    <div class="youtube-skeleton" aria-hidden="true"><div class="youtube-skeleton-thumb"></div><div class="youtube-skeleton-line"></div><div class="youtube-skeleton-line short"></div></div>
+    <div class="youtube-skeleton" aria-hidden="true"><div class="youtube-skeleton-thumb"></div><div class="youtube-skeleton-line"></div><div class="youtube-skeleton-line short"></div></div>
   </div>
 
   <div class="section-action reveal">
@@ -347,7 +368,7 @@
 
 <!-- PLATFORMS -->
 <div id="platforms">
-  <p class="section-label section-label-center" data-i18n="label.platforms">// 05 — Platform</p>
+  <p class="section-label section-label-center" data-i18n="label.platforms">TRACK 05 — PLATFORM</p>
   <h2 class="platforms-title" data-i18n="title.platforms">TEMUKAN SAYA DI</h2>
 
   <div class="platforms-grid">
@@ -507,9 +528,8 @@
 </div>
 
 <script src="data/translations.js?v=20260616-2"></script>
-<script src="data/discography-data.js?v=20260616-2"></script>
 <script src="data/video-data.js?v=20260616-2"></script>
 <script src="https://open.spotify.com/embed/iframe-api/v1" async></script>
-<script src="script.js?v=20260911-default-en"></script>
+<script src="script.js?v=20261129-design-audit"></script>
 </body>
 </html>

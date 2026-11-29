@@ -34,6 +34,13 @@ export async function onRequestGet({ request }) {
       .filter(track => track.id && track.name);
 
     if (!tracks.length) throw new Error('Spotify Top Tracks list is empty');
+    const tracksWithArtwork = await Promise.all(tracks.map(async track => {
+      if (track.album.images.length) return track;
+      const artworkUrl = await getOembedThumbnail(`https://open.spotify.com/track/${track.id}`);
+      return artworkUrl
+        ? { ...track, album: { images: [{ height: 640, width: 640, url: artworkUrl }] } }
+        : track;
+    }));
     const artistImage = await getOembedThumbnail(`https://open.spotify.com/artist/${ARTIST_ID}`);
     return json(request, {
       artistId: ARTIST_ID,
@@ -44,7 +51,7 @@ export async function onRequestGet({ request }) {
         image: artistImage,
         external_url: `https://open.spotify.com/artist/${ARTIST_ID}`,
       },
-      tracks,
+      tracks: tracksWithArtwork,
     }, 200, { 'Cache-Control': 'public, max-age=21600' });
   } catch (error) {
     return json(request, { error: error.message || 'Failed to load Top Tracks.' }, 502);

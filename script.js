@@ -1682,6 +1682,33 @@ function isExcludedYouTubeVideo() {
   return false;
 }
 
+function getYouTubeVideoCategory(video) {
+  const type = String(video?.type || video?.category || video?.liveBroadcastContent || '').toLowerCase();
+  const link = String(video?.link || video?.url || '').toLowerCase();
+  const title = String(video?.title || '').toLowerCase();
+  if (video?.isShort || /\/shorts(?:\/|$)/i.test(link) || type.includes('short')) return 'shorts';
+  if (video?.isLive || type.includes('live') || /\/live(?:\/|$)/i.test(link) || /(^|[\[(:\s])live([\]\):\s]|$)|siaran langsung|livestream|live streaming/i.test(title)) return 'live';
+  return 'video';
+}
+
+async function enrichYouTubeVideoCategories(videos) {
+  const validVideos = (videos || []).filter(video => normalizeYouTubeId(video.id));
+  if (!validVideos.length) return validVideos;
+  try {
+    const ids = validVideos.map(video => normalizeYouTubeId(video.id)).join(',');
+    const response = await fetchWithTimeout(`${DISCOGRAPHY_API_BASE}/youtube-video-types?ids=${encodeURIComponent(ids)}`, { cache: 'no-store' }, 8000);
+    if (!response.ok) throw new Error(`YouTube category API HTTP ${response.status}`);
+    const body = await response.json();
+    validVideos.forEach(video => {
+      const category = body.types?.[normalizeYouTubeId(video.id)];
+      if (category === 'shorts' || category === 'live' || category === 'video') video.type = category;
+    });
+  } catch (error) {
+    console.warn('Using heuristic YouTube category detection:', error);
+  }
+  return validVideos;
+}
+
 function parseYouTubeXml(xmlText) {
   const xml = new DOMParser().parseFromString(xmlText, 'text/xml');
   return Array.from(xml.getElementsByTagNameNS('*', 'entry')).map(entry => {
@@ -1693,6 +1720,7 @@ function parseYouTubeXml(xmlText) {
       id: videoId,
       title,
       link,
+      type: entry.getElementsByTagNameNS('*', 'category')[0]?.getAttribute('term') || '',
       date: new Date(published).getFullYear() || '',
     };
   }).filter(video => normalizeYouTubeId(video.id) && !isExcludedYouTubeVideo(video));
@@ -1712,11 +1740,12 @@ function renderVideos(videos, state = 'ready') {
     notice.textContent = getText('videos.fallback');
     grid.appendChild(notice);
   }
-  validVideos.slice(0, 8).forEach(v => {
+  validVideos.slice(0, 10).forEach(v => {
     const card = document.createElement('div');
     card.className = 'video-card';
     card.style.cursor = 'pointer';
     const videoId = normalizeYouTubeId(v.id);
+    const category = getYouTubeVideoCategory(v);
     const thumb = `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`;
     card.innerHTML = `
       <div class="video-thumb">
@@ -1728,6 +1757,7 @@ function renderVideos(videos, state = 'ready') {
         </div>
       </div>
       <div class="video-info">
+        <span class="video-category video-category-${category}">${escapeHtml(getText(`videos.category.${category}`))}</span>
         <div class="video-title">${escapeHtml(v.title)}</div>
         <div class="video-date">${escapeHtml(v.date)}</div>
       </div>
@@ -1795,7 +1825,7 @@ async function fetchYouTubeRSS() {
       date: new Date(item.pubDate || '').getFullYear() || '',
     })).filter(video => video.id && !isExcludedYouTubeVideo(video));
     if (videos.length > 0) {
-      renderVideos(videos);
+      renderVideos(await enrichYouTubeVideoCategories(videos));
       return;
     }
   } catch (_) {}
@@ -1805,7 +1835,7 @@ async function fetchYouTubeRSS() {
     if (!res.ok) throw new Error('Network error');
     const data = await res.json();
     const videos = parseYouTubeXml(data.contents);
-    if (videos.length > 0) { renderVideos(videos); return; }
+    if (videos.length > 0) { renderVideos(await enrichYouTubeVideoCategories(videos)); return; }
   } catch(_) {}
 
   // Fallback
@@ -1813,7 +1843,7 @@ async function fetchYouTubeRSS() {
     const res2 = await fetch(`https://corsproxy.io/?${encodeURIComponent(RSS_URL)}`);
     if (!res2.ok) throw new Error();
     const videos = parseYouTubeXml(await res2.text());
-    if (videos.length > 0) { renderVideos(videos); return; }
+    if (videos.length > 0) { renderVideos(await enrichYouTubeVideoCategories(videos)); return; }
   } catch(_) {}
 
   // Static fallback

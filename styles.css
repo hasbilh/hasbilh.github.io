@@ -3841,6 +3841,10 @@
     border-top: 1px solid var(--border);
   }
 
+  section > .reveal > .section-label {
+    display: none;
+  }
+
   .about-top-tracks-heading {
     display: flex;
     align-items: baseline;

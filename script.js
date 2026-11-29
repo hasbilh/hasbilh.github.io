@@ -224,7 +224,7 @@ function getReleaseShortCode(item) {
   return (hash >>> 0).toString(36).padStart(6, '0').slice(0, 6);
 }
 
-const DISCOGRAPHY_API_BASE = 'https://hasbi-discography-api.21stvengenz.workers.dev';
+const DISCOGRAPHY_API_BASE = 'https://hasbilh-github-io.pages.dev';
 
 async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
   const controller = new AbortController();

@@ -497,18 +497,9 @@ function normalizeSpotifyTopTrack(track) {
     title: track.name || 'Spotify',
     artist: Array.isArray(track.artists) ? track.artists.map(item => item.name).filter(Boolean).join(', ') : 'Hasbi LH',
     durationMs: Number(track.duration_ms) || 0,
-    streams: Number(track.streams) || 0,
     cover: track.album?.images?.[0]?.url || '',
     spotifyUrl: track.external_urls?.spotify || `https://open.spotify.com/track/${track.id}`,
   };
-}
-
-function formatStreamCount(value) {
-  const count = Number(value) || 0;
-  if (!count) return '';
-  const localeMap = { id: 'id-ID', en: 'en-US', ja: 'ja-JP' };
-  const locale = localeMap[localStorage.getItem('site_lang') || 'en'] || 'en-US';
-  return `${new Intl.NumberFormat(locale).format(count)} ${getText('about.streams')}`;
 }
 
 async function loadAboutTopTracks() {
@@ -592,7 +583,6 @@ function renderAboutTopTracks() {
     const artist = item.artist || 'Hasbi LH';
     const safeCover = safeExternalUrl(item.cover, '');
     const spotifyUrl = item.spotifyUrl || `https://open.spotify.com/track/${item.spotifyTrackId}`;
-    const streamLabel = formatStreamCount(item.streams);
     const row = document.createElement('article');
     row.className = 'about-track-row';
     row.dataset.trackId = item.spotifyTrackId;
@@ -608,7 +598,6 @@ function renderAboutTopTracks() {
         </span>
         <span class="about-track-equalizer" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="about-track-stats">
-          ${streamLabel ? `<span class="about-track-streams">${escapeHtml(streamLabel)}</span>` : ''}
           <span class="about-track-duration">${escapeHtml(getTrackDurationLabel(item))}</span>
         </span>
       </button>

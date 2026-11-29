@@ -4010,14 +4010,6 @@
     text-align: right;
   }
 
-  .about-track-streams {
-    color: var(--muted);
-    font-family: var(--font-mono);
-    font-size: 10px;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-
   .about-track-cover-wrap {
     width: 40px;
     height: 40px;

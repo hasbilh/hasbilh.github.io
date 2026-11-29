@@ -205,15 +205,8 @@ function safeExternalUrl(value, fallback = '#') {
   }
 }
 
-function openInExternalBrowser(event) {
-  event?.preventDefault();
-  const targetUrl = window.location.href;
-  const opened = window.open(targetUrl, '_blank', 'noopener,noreferrer');
-  if (!opened) window.location.href = targetUrl;
-}
-
 function externalBrowserFallbackMarkup() {
-  return `<a class="data-fallback-browser" href="${escapeHtml(window.location.href)}" onclick="openInExternalBrowser(event)">${escapeHtml(getText('fallback.open_browser'))} ↗</a>`;
+  return `<a class="data-fallback-browser" href="${escapeHtml(window.location.href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(getText('fallback.open_browser'))} ↗</a>`;
 }
 
 function getReleaseSlug(item) {

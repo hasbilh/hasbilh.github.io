@@ -208,24 +208,8 @@ function safeExternalUrl(value, fallback = '#') {
 function openInExternalBrowser(event) {
   event?.preventDefault();
   const targetUrl = window.location.href;
-  const isAndroid = /Android/i.test(navigator.userAgent || '');
-
-  if (!isAndroid) {
-    const opened = window.open(targetUrl, '_blank', 'noopener,noreferrer');
-    if (!opened) window.location.href = targetUrl;
-    return;
-  }
-
-  try {
-    const target = new URL(targetUrl);
-    const intentUrl = `intent://${target.host}${target.pathname}${target.search}${target.hash}#Intent;scheme=https;end`;
-    window.location.href = intentUrl;
-  } catch (_) {
-    window.open(targetUrl, '_blank', 'noopener,noreferrer');
-  }
-  window.setTimeout(() => {
-    if (!document.hidden) window.open(targetUrl, '_blank', 'noopener,noreferrer');
-  }, 700);
+  const opened = window.open(targetUrl, '_blank', 'noopener,noreferrer');
+  if (!opened) window.location.href = targetUrl;
 }
 
 function externalBrowserFallbackMarkup() {

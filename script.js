@@ -497,16 +497,25 @@ function normalizeSpotifyTopTrack(track) {
     title: track.name || 'Spotify',
     artist: Array.isArray(track.artists) ? track.artists.map(item => item.name).filter(Boolean).join(', ') : 'Hasbi LH',
     durationMs: Number(track.duration_ms) || 0,
+    streams: Number(track.streams) || 0,
     cover: track.album?.images?.[0]?.url || '',
     spotifyUrl: track.external_urls?.spotify || `https://open.spotify.com/track/${track.id}`,
   };
+}
+
+function formatStreamCount(value) {
+  const count = Number(value) || 0;
+  if (!count) return '';
+  const localeMap = { id: 'id-ID', en: 'en-US', ja: 'ja-JP' };
+  const locale = localeMap[localStorage.getItem('site_lang') || 'en'] || 'en-US';
+  return `${new Intl.NumberFormat(locale).format(count)} ${getText('about.streams')}`;
 }
 
 async function loadAboutTopTracks() {
   topTracksLoading = true;
   renderAboutTopTracks();
   try {
-    const response = await fetchWithTimeout(`${DISCOGRAPHY_API_BASE}/top-tracks?market=ID&v=20261129-pages-artwork`, { cache: 'no-store' }, 8000);
+    const response = await fetchWithTimeout(`${DISCOGRAPHY_API_BASE}/top-tracks?market=ID&v=20261129-stream-counts`, { cache: 'no-store' }, 8000);
     if (!response.ok) throw new Error(`Top Tracks API HTTP ${response.status}`);
     const body = await response.json();
     spotifyArtist = body.artist || null;
@@ -583,6 +592,7 @@ function renderAboutTopTracks() {
     const artist = item.artist || 'Hasbi LH';
     const safeCover = safeExternalUrl(item.cover, '');
     const spotifyUrl = item.spotifyUrl || `https://open.spotify.com/track/${item.spotifyTrackId}`;
+    const streamLabel = formatStreamCount(item.streams);
     const row = document.createElement('article');
     row.className = 'about-track-row';
     row.dataset.trackId = item.spotifyTrackId;
@@ -597,7 +607,10 @@ function renderAboutTopTracks() {
           <span class="about-track-artist">${escapeHtml(artist)}</span>
         </span>
         <span class="about-track-equalizer" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="about-track-duration">${escapeHtml(getTrackDurationLabel(item))}</span>
+        <span class="about-track-stats">
+          ${streamLabel ? `<span class="about-track-streams">${escapeHtml(streamLabel)}</span>` : ''}
+          <span class="about-track-duration">${escapeHtml(getTrackDurationLabel(item))}</span>
+        </span>
       </button>
       <a class="about-track-spotify" href="${spotifyUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(getText('about.open_spotify'))}</a>
     `;

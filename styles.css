@@ -3982,7 +3982,7 @@
 
   .about-track-main {
     display: grid;
-    grid-template-columns: 28px 40px minmax(0, 1fr) 28px 42px;
+    grid-template-columns: 28px 40px minmax(0, 1fr) 28px minmax(78px, auto);
     gap: 10px;
     align-items: center;
     min-width: 0;
@@ -4000,6 +4000,22 @@
     font-family: var(--font-mono);
     font-size: 11px;
     font-variant-numeric: tabular-nums;
+  }
+
+  .about-track-stats {
+    display: grid;
+    justify-items: end;
+    gap: 3px;
+    min-width: 78px;
+    text-align: right;
+  }
+
+  .about-track-streams {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   .about-track-cover-wrap {
@@ -4103,5 +4119,5 @@
     .about-top-tracks-artist-copy h3 { font-size: 24px; }
     .about-track-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
     .about-track-spotify { margin-left: 72px; }
-    .about-track-main { grid-template-columns: 24px 40px minmax(0, 1fr) 24px 40px; gap: 8px; }
+    .about-track-main { grid-template-columns: 24px 40px minmax(0, 1fr) 24px minmax(78px, auto); gap: 8px; }
   }

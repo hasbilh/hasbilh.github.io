@@ -378,11 +378,14 @@ let currentMiniVideo = null;
 let spotifyController = null;
 let spotifyControllerReady = false;
 let pendingSpotifyTrackId = null;
+let pendingSpotifyTrackUri = '';
 let persistentSpotifyTrackId = null;
 let persistentDiscographyItem = null;
 let persistentPlaying = false;
 let persistentPosition = 0;
 let persistentDuration = 0;
+let spotifyTopTracks = null;
+let topTracksLoading = true;
 
 function hideSpotifyControllerFrame() {
   const host = document.getElementById('spotify-hidden-player');
@@ -477,11 +480,45 @@ function setPersistentTrackInfo(item) {
 }
 
 function getAboutTopTracks() {
+  if (Array.isArray(spotifyTopTracks) && spotifyTopTracks.length) return spotifyTopTracks;
   return (Array.isArray(discographyData) ? discographyData : [])
     .filter(item => item?.spotifyTrackId && /^[A-Za-z0-9]{22}$/.test(item.spotifyTrackId))
     .slice()
     .sort((a, b) => String(b.releaseDate || b.year || '').localeCompare(String(a.releaseDate || a.year || '')))
     .slice(0, 10);
+}
+
+function normalizeSpotifyTopTrack(track) {
+  if (!track?.id || !/^[A-Za-z0-9]{22}$/.test(track.id)) return null;
+  return {
+    spotifyTrackId: track.id,
+    spotifyUri: track.uri || `spotify:track:${track.id}`,
+    title: track.name || 'Spotify',
+    artist: Array.isArray(track.artists) ? track.artists.map(item => item.name).filter(Boolean).join(', ') : 'Hasbi LH',
+    durationMs: Number(track.duration_ms) || 0,
+    cover: track.album?.images?.[0]?.url || '',
+    spotifyUrl: track.external_urls?.spotify || `https://open.spotify.com/track/${track.id}`,
+  };
+}
+
+async function loadAboutTopTracks() {
+  topTracksLoading = true;
+  renderAboutTopTracks();
+  try {
+    const response = await fetchWithTimeout(`${DISCOGRAPHY_API_BASE}/top-tracks?market=ID`, { cache: 'no-store' }, 8000);
+    if (!response.ok) throw new Error(`Top Tracks API HTTP ${response.status}`);
+    const body = await response.json();
+    spotifyTopTracks = (Array.isArray(body.tracks) ? body.tracks : [])
+      .map(normalizeSpotifyTopTrack)
+      .filter(Boolean);
+    if (!spotifyTopTracks.length) throw new Error('Top Tracks API mengembalikan daftar kosong');
+  } catch (error) {
+    console.warn('Using discography fallback for Top Tracks:', error);
+    spotifyTopTracks = [];
+  } finally {
+    topTracksLoading = false;
+    renderAboutTopTracks();
+  }
 }
 
 function getTrackDurationLabel(item) {
@@ -498,6 +535,11 @@ function renderAboutTopTracks() {
   const list = document.getElementById('about-top-tracks-list');
   if (!list) return;
 
+  if (topTracksLoading) {
+    list.innerHTML = `<div class="about-top-tracks-loading">${escapeHtml(getText('about.top_tracks_loading'))}</div>`;
+    return;
+  }
+
   const tracks = getAboutTopTracks();
   if (!tracks.length) {
     list.innerHTML = `<div class="about-top-tracks-empty">${escapeHtml(getText('about.top_tracks_empty'))}</div>`;
@@ -509,7 +551,7 @@ function renderAboutTopTracks() {
     const title = item.title || 'Spotify';
     const artist = item.artist || 'Hasbi LH';
     const safeCover = safeExternalUrl(item.cover, '');
-    const spotifyUrl = `https://open.spotify.com/track/${item.spotifyTrackId}`;
+    const spotifyUrl = item.spotifyUrl || `https://open.spotify.com/track/${item.spotifyTrackId}`;
     const row = document.createElement('article');
     row.className = 'about-track-row';
     row.dataset.trackId = item.spotifyTrackId;
@@ -587,8 +629,10 @@ function initSpotifyController(IFrameAPI = window.SpotifyIframeApi) {
         hideSpotifyControllerFrame();
         if (pendingSpotifyTrackId) {
           const trackId = pendingSpotifyTrackId;
+          const trackUri = pendingSpotifyTrackUri;
           pendingSpotifyTrackId = null;
-          playSpotifyTrack(trackId);
+          pendingSpotifyTrackUri = '';
+          playSpotifyTrack(trackId, trackUri);
         }
       });
       spotifyController.addListener('playback_update', event => {
@@ -602,14 +646,15 @@ function initSpotifyController(IFrameAPI = window.SpotifyIframeApi) {
   );
 }
 
-function playSpotifyTrack(trackId) {
+function playSpotifyTrack(trackId, trackUri = '') {
   if (!trackId) return;
   if (!spotifyController || !spotifyControllerReady) {
     pendingSpotifyTrackId = trackId;
+    pendingSpotifyTrackUri = trackUri;
     initSpotifyController();
     return;
   }
-  Promise.resolve(spotifyController.loadUri(`spotify:track:${trackId}`))
+  Promise.resolve(spotifyController.loadUri(trackUri || `spotify:track:${trackId}`))
     .then(() => spotifyController.play())
     .catch(() => {});
 }
@@ -645,6 +690,7 @@ function stopPersistentPlayer() {
   if (!player) return;
   pauseSpotifyTrack();
   pendingSpotifyTrackId = null;
+  pendingSpotifyTrackUri = '';
   persistentSpotifyTrackId = null;
   persistentDiscographyItem = null;
   persistentPlaying = false;
@@ -778,7 +824,7 @@ function playDiscographyItem(item) {
   playerEmbed.innerHTML = '';
   showPersistentPlayer();
   updatePersistentPlayerUi();
-  playSpotifyTrack(spotifyTrackId);
+  playSpotifyTrack(spotifyTrackId, item?.spotifyUri);
 }
 
 function openPersistentPlayerTrackModal() {
@@ -1160,7 +1206,7 @@ async function initDiscography() {
   await loadDiscographyDatabase();
   renderYearFilters();
   renderDisco('all', 'all', '', 'date-desc', 1);
-  renderAboutTopTracks();
+  await loadAboutTopTracks();
 }
 
 function renderYearFilters() {

@@ -17,8 +17,9 @@ export async function onRequestGet({ request }) {
 
     const nextData = JSON.parse(match[1]);
     const entity = nextData?.props?.pageProps?.state?.data?.entity;
-    const pageData = await fetchSpotifyArtistPage();
-    const playCounts = collectPlayCounts(pageData);
+    const artistPage = await fetchSpotifyArtistPage();
+    const playCounts = collectPlayCounts(artistPage?.data);
+    collectRenderedPlayCounts(artistPage?.html, playCounts);
     const tracks = (Array.isArray(entity?.trackList) ? entity.trackList : [])
       .map(track => {
         const uri = String(track?.uri || '');
@@ -79,10 +80,30 @@ async function fetchSpotifyArtistPage() {
     if (!response.ok) return null;
     const html = await response.text();
     const match = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/i);
-    return match ? JSON.parse(match[1]) : null;
+    return {
+      data: match ? JSON.parse(match[1]) : null,
+      html,
+    };
   } catch (_) {
     return null;
   }
+}
+
+function collectRenderedPlayCounts(html, result = {}) {
+  if (typeof html !== 'string' || !html) return result;
+
+  const rowStarts = [...html.matchAll(/<div\b(?=[^>]*data-testid=["']track-row["'])(?=[^>]*aria-labelledby=["'][^"']*spotify:track:([A-Za-z0-9]{22})[^"']*["'])[^>]*>/gi)];
+  rowStarts.forEach((match, index) => {
+    const id = match[1];
+    const start = match.index ?? 0;
+    const nextStart = rowStarts[index + 1]?.index ?? html.length;
+    const rowHtml = html.slice(start, nextStart);
+    const countMatch = rowHtml.match(/data-encore-id=["']text["'][^>]*>\s*([0-9][0-9,.\s]*)\s*<\/span>/i);
+    const count = Number(String(countMatch?.[1] || '').replace(/[^0-9]/g, ''));
+    if (count > 0) result[id] = count;
+  });
+
+  return result;
 }
 
 function getPlayCount(track) {

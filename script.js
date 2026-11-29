@@ -515,7 +515,7 @@ async function loadAboutTopTracks() {
   topTracksLoading = true;
   renderAboutTopTracks();
   try {
-    const response = await fetchWithTimeout(`${DISCOGRAPHY_API_BASE}/top-tracks?market=ID&v=20261129-stream-counts`, { cache: 'no-store' }, 8000);
+    const response = await fetchWithTimeout(`${DISCOGRAPHY_API_BASE}/top-tracks?market=ID&v=20261129-stream-counts-v2`, { cache: 'no-store' }, 8000);
     if (!response.ok) throw new Error(`Top Tracks API HTTP ${response.status}`);
     const body = await response.json();
     spotifyArtist = body.artist || null;

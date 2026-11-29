@@ -1442,6 +1442,38 @@
     grid-column: 1 / -1;
   }
 
+  .disco-skeleton {
+    min-height: 270px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.025);
+  }
+
+  .disco-skeleton-cover,
+  .disco-skeleton-line {
+    background: linear-gradient(90deg, rgba(255,255,255,0.045), rgba(255,255,255,0.12), rgba(255,255,255,0.045));
+    background-size: 200% 100%;
+    animation: disco-skeleton-shimmer 1.4s ease-in-out infinite;
+  }
+
+  .disco-skeleton-cover {
+    aspect-ratio: 1;
+    margin-bottom: 16px;
+  }
+
+  .disco-skeleton-line {
+    height: 10px;
+    margin-top: 10px;
+  }
+
+  .disco-skeleton-line-title { width: 78%; }
+  .disco-skeleton-line-meta { width: 52%; }
+
+  @keyframes disco-skeleton-shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
   .section-label-center {
     text-align: center;
     margin-bottom: 12px;

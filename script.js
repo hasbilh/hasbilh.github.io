@@ -1200,6 +1200,20 @@ let currentPage = 1;
 let filteredItems = [];
 let discographyData = typeof DISCOGRAPHY !== 'undefined' ? DISCOGRAPHY : [];
 let platformMetadata = typeof PLATFORM_METADATA !== 'undefined' ? PLATFORM_METADATA : {};
+let discographyLoading = true;
+
+function renderDiscographyLoadingState() {
+  const grid = document.getElementById('disco-grid');
+  if (!grid) return;
+  grid.setAttribute('aria-busy', 'true');
+  grid.innerHTML = Array.from({ length: 6 }, () => `
+    <div class="disco-skeleton" aria-hidden="true">
+      <div class="disco-skeleton-cover"></div>
+      <div class="disco-skeleton-line disco-skeleton-line-title"></div>
+      <div class="disco-skeleton-line disco-skeleton-line-meta"></div>
+    </div>
+  `).join('');
+}
 
 async function loadDiscographyDatabase() {
   try {
@@ -1229,12 +1243,10 @@ async function loadDiscographyDatabase() {
 }
 
 async function initDiscography() {
-  const grid = document.getElementById('disco-grid');
-  if (grid) {
-    grid.innerHTML = '<div class="loading-spinner-full"><div class="spinner"></div></div>';
-  }
+  renderDiscographyLoadingState();
   renderAboutTopTracks();
   await loadDiscographyDatabase();
+  discographyLoading = false;
   renderYearFilters();
   renderDisco('all', 'all', '', 'date-desc', 1);
   await loadAboutTopTracks();
@@ -1476,6 +1488,12 @@ function renderDisco(filterYear, filterCategory, searchQuery, sortBy, page) {
   currentPage = page;
 
   const grid = document.getElementById('disco-grid');
+  if (!grid) return;
+  if (discographyLoading) {
+    renderDiscographyLoadingState();
+    return;
+  }
+  grid.removeAttribute('aria-busy');
   grid.innerHTML = '';
 
   if (filterCategory === 'Album' && !selectedAlbum) {

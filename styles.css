@@ -3836,7 +3836,8 @@
   }
 
   .about-top-tracks {
-    margin-top: 24px;
+    width: 100%;
+    margin: 0 0 28px;
     border-top: 1px solid var(--border);
   }
 
@@ -3845,7 +3846,8 @@
     align-items: baseline;
     justify-content: space-between;
     gap: 12px;
-    padding: 18px 0 10px;
+    padding: 18px 0 14px;
+    border-bottom: 1px solid var(--border);
   }
 
   .about-top-tracks-meta {

@@ -4857,6 +4857,34 @@
   }
 
   @media (max-width: 768px) {
+    /* Mobile navbar: keep preferences beside the menu, never centered. */
+    nav {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+      align-items: center;
+      column-gap: 0;
+    }
+
+    nav > .nav-logo { grid-column: 1; }
+
+    nav > .nav-preferences {
+      grid-column: 3;
+      order: initial;
+      margin: 0 !important;
+      justify-self: end;
+    }
+
+    nav > .nav-toggle {
+      grid-column: 4;
+      order: initial;
+      margin: 0 0 0 8px;
+      justify-self: end;
+    }
+
+    nav > .nav-links {
+      grid-column: 1 / -1;
+    }
+
     nav {
       backdrop-filter: none;
       -webkit-backdrop-filter: none;

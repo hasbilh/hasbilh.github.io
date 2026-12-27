@@ -58,7 +58,9 @@ export async function onRequestGet({ params, env, request, next }) {
   const safeImage = escapeHtml(image);
 
   // Keep the new /link/:code/ URL visible while rendering the existing page.
-  const assetUrl = new URL('/link/index.html', request.url);
+  // Fetch the static /link/ entry so the route does not recurse into
+  // /link/:code. The page script resolves the code from the current path.
+  const assetUrl = new URL('/link/', request.url);
   const assetRequest = new Request(assetUrl, request);
   const assetResponse = env?.ASSETS
     ? await env.ASSETS.fetch(assetRequest)

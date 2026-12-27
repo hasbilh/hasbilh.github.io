@@ -30,7 +30,7 @@ function getReleaseImage(release) {
   return /^https?:\/\//i.test(image) ? image : 'https://hasbilh.github.io/thumbnail.png';
 }
 
-export async function onRequestGet({ params, env }) {
+export async function onRequestGet({ params, env, request }) {
   const code = String(params?.code || '').toLowerCase();
   let release = null;
 
@@ -53,11 +53,35 @@ export async function onRequestGet({ params, env }) {
   const title = `${release.title || 'Release'} by ${release.artist || 'Hasbi LH'}`;
   const description = `Dengarkan ${release.title || 'rilisan ini'} di berbagai platform musik.`;
   const image = getReleaseImage(release);
-  const destination = `https://hasbilh.github.io/link/?id=${encodeURIComponent(code)}`;
   const safeTitle = escapeHtml(title);
   const safeDescription = escapeHtml(description);
   const safeImage = escapeHtml(image);
-  const safeDestination = escapeHtml(destination);
+
+  // Keep the new /link/:code/ URL visible while rendering the existing page.
+  if (env?.ASSETS) {
+    const assetUrl = new URL('/link/index.html', request.url);
+    const assetResponse = await env.ASSETS.fetch(new Request(assetUrl, request));
+    if (assetResponse.ok) {
+      let html = await assetResponse.text();
+      const replaceMeta = (pattern, value) => {
+        html = html.replace(pattern, `$1${value}$2`);
+      };
+      replaceMeta(/(<title>)[^<]*(<\/title>)/i, safeTitle);
+      replaceMeta(/(<meta property="og:title" content=")[^"]*(")/i, safeTitle);
+      replaceMeta(/(<meta property="og:description" content=")[^"]*(")/i, safeDescription);
+      replaceMeta(/(<meta property="og:image" content=")[^"]*(")/i, safeImage);
+      replaceMeta(/(<meta property="og:image:secure_url" content=")[^"]*(")/i, safeImage);
+      replaceMeta(/(<meta name="twitter:title" content=")[^"]*(")/i, safeTitle);
+      replaceMeta(/(<meta name="twitter:description" content=")[^"]*(")/i, safeDescription);
+      replaceMeta(/(<meta name="twitter:image" content=")[^"]*(")/i, safeImage);
+      return new Response(html, {
+        headers: {
+          'content-type': 'text/html; charset=UTF-8',
+          'cache-control': 'public, max-age=300',
+        },
+      });
+    }
+  }
 
   return new Response(`<!doctype html>
 <html lang="id">
@@ -80,9 +104,8 @@ export async function onRequestGet({ params, env }) {
   <meta name="twitter:title" content="${safeTitle}">
   <meta name="twitter:description" content="${safeDescription}">
   <meta name="twitter:image" content="${safeImage}">
-  <meta http-equiv="refresh" content="0;url=${safeDestination}">
 </head>
-<body><p>Membuka Smartlink… <a href="${safeDestination}">Lanjutkan</a></p></body>
+<body><main><h1>${safeTitle}</h1><p>${safeDescription}</p></main></body>
 </html>`, {
     headers: {
       'content-type': 'text/html; charset=UTF-8',

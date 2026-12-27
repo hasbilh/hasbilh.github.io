@@ -255,12 +255,8 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
 }
 
 function getSmartlinkUrl(item) {
-  // Smartlink pages are served by the main GitHub Pages site, not the API domain.
-  const siteOrigin = /^https?:$/i.test(window.location.protocol)
-    ? window.location.origin
-    : 'https://hasbilh.github.io';
-  const url = new URL('/link/', siteOrigin);
-  url.searchParams.set('id', getReleaseShortCode(item));
+  // Use the Cloudflare route so social crawlers receive server-rendered OG metadata.
+  const url = new URL(`/link/${getReleaseShortCode(item)}/`, DISCOGRAPHY_API_BASE);
   return url.href;
 }
 

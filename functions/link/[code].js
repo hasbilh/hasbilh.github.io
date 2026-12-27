@@ -30,7 +30,7 @@ function getReleaseImage(release) {
   return /^https?:\/\//i.test(image) ? image : 'https://hasbilh.github.io/thumbnail.png';
 }
 
-export async function onRequestGet({ params, env, request }) {
+export async function onRequestGet({ params, env, request, next }) {
   const code = String(params?.code || '').toLowerCase();
   let release = null;
 
@@ -58,10 +58,12 @@ export async function onRequestGet({ params, env, request }) {
   const safeImage = escapeHtml(image);
 
   // Keep the new /link/:code/ URL visible while rendering the existing page.
-  if (env?.ASSETS) {
-    const assetUrl = new URL('/link/index.html', request.url);
-    const assetResponse = await env.ASSETS.fetch(new Request(assetUrl, request));
-    if (assetResponse.ok) {
+  const assetUrl = new URL('/link/index.html', request.url);
+  const assetRequest = new Request(assetUrl, request);
+  const assetResponse = env?.ASSETS
+    ? await env.ASSETS.fetch(assetRequest)
+    : await next(assetRequest);
+  if (assetResponse.ok) {
       let html = await assetResponse.text();
       const replaceMeta = (pattern, value) => {
         html = html.replace(pattern, `$1${value}$2`);
@@ -80,7 +82,6 @@ export async function onRequestGet({ params, env, request }) {
           'cache-control': 'public, max-age=300',
         },
       });
-    }
   }
 
   return new Response(`<!doctype html>

@@ -284,7 +284,13 @@
 <div class="modal-overlay" id="modal-overlay" aria-hidden="true">
   <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-artist" tabindex="-1">
     <div class="modal-header">
-      <div id="modal-cover-container"></div>
+      <div class="modal-cover-column">
+        <div id="modal-cover-container"></div>
+        <button class="modal-play" id="modal-play" type="button" hidden aria-label="Putar" title="Putar">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.86l10.28-6.86a1.03 1.03 0 0 0 0-1.72L9.52 4.28A1 1 0 0 0 8 5.14Z"/></svg>
+          <span data-i18n="modal.play">Putar</span>
+        </button>
+      </div>
       <div class="modal-heading">
         <div class="modal-title" id="modal-title"></div>
         <div class="modal-artist" id="modal-artist"></div>
@@ -322,6 +328,9 @@
     </div>
   </div>
   <div class="persistent-player-embed" id="persistent-player-embed"></div>
+  <button class="persistent-player-minimize" id="persistent-player-minimize" type="button" aria-label="Minimalkan player" title="Minimalkan player">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+  </button>
   <button class="persistent-player-stop" id="persistent-player-stop" type="button" aria-label="Tutup player">✕</button>
 </div>
 

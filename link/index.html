@@ -253,7 +253,7 @@
 <script src="../data/discography-data.js"></script>
 <script>
 const app = document.getElementById('app');
-const DISCOGRAPHY_API_BASE = 'https://hasbi-discography-api.21stvengenz.workers.dev';
+const DISCOGRAPHY_API_BASE = 'https://hasbilh-github-io.pages.dev';
 
 function escapeHtml(value) {
   return String(value || '').replace(/[&<>"']/g, char => ({
@@ -318,7 +318,9 @@ function getReleaseShortCode(item) {
 }
 
 function getSmartlinkPath(item) {
-  return `${DISCOGRAPHY_API_BASE}/link/${encodeURIComponent(getReleaseShortCode(item))}/`;
+  const url = new URL('/link/', window.location.origin);
+  url.searchParams.set('id', getReleaseShortCode(item));
+  return url.href;
 }
 
 function makeInitials(title) {

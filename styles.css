@@ -99,8 +99,21 @@
   .nav-toggle:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.2); }
   .nav-toggle svg { width: 22px; height: 22px; }
 
-  .nav-links { display: flex; gap: 32px; list-style: none; }
-  nav > .nav-preferences { display: none; }
+  .nav-links {
+    display: flex;
+    order: 2;
+    gap: 32px;
+    list-style: none;
+  }
+  nav > .nav-preferences {
+    display: flex;
+    order: 1;
+    align-items: center;
+    gap: 8px;
+    margin-left: 22px;
+    margin-right: auto;
+    flex: 0 0 auto;
+  }
   .nav-links a {
     font-size: 13px;
     letter-spacing: 2px;
@@ -891,6 +904,41 @@
     color: var(--accent2);
   }
 
+  .modal-cover-column {
+    display: flex;
+    flex: 0 0 auto;
+    width: fit-content;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .modal-play {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 30px;
+    padding: 6px 9px;
+    border: 1px solid rgba(103,160,255,0.3);
+    border-radius: 9px;
+    background: linear-gradient(135deg, rgba(37,99,235,0.3), rgba(56,189,248,0.16));
+    color: var(--white);
+    font: 600 10px/1 var(--font-body);
+    letter-spacing: .04em;
+    cursor: pointer;
+    transition: transform .2s ease, border-color .2s ease, background .2s ease;
+  }
+
+  .modal-play:hover {
+    border-color: rgba(125,211,252,0.8);
+    background: linear-gradient(135deg, rgba(37,99,235,0.5), rgba(56,189,248,0.26));
+    transform: translateY(-1px);
+  }
+
+  .modal-play:active { transform: translateY(0); }
+  .modal-play svg { width: 13px; height: 13px; flex: 0 0 auto; }
+
   .modal-title { font-size: 20px; font-weight: 600; color: var(--white); margin-bottom: 4px; }
   .modal-artist { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
   .modal-tags { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -1507,6 +1555,16 @@
     color: var(--muted2);
     font-size: 13px;
     padding: 0 4px;
+  }
+
+  .disco-interaction-hint {
+    flex: 0 0 100%;
+    margin: 2px 0 0;
+    color: var(--muted2);
+    font-size: 11px;
+    letter-spacing: .02em;
+    line-height: 1.5;
+    text-align: center;
   }
 
   .spotify-embed {
@@ -2352,6 +2410,17 @@
   }
 
   .persistent-player-embed {
+    display: none;
+  }
+
+  .persistent-player-embed iframe {
+    display: block;
+    width: 1px;
+    height: 1px;
+    border: 0;
+  }
+
+  .persistent-player.youtube-mode .persistent-player-progress {
     display: none;
   }
 
@@ -4119,6 +4188,76 @@
   .persistent-player.minimized .persistent-player-stop {
     top: 50%;
     right: 8px;
+    transform: translateY(-50%);
+  }
+
+  .persistent-player-minimize {
+    position: absolute;
+    top: 8px;
+    right: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 999px;
+    color: var(--muted);
+    background: rgba(0,0,0,0.42);
+    font-family: var(--font-body);
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    transition: 0.2s ease;
+  }
+
+  .persistent-player-minimize:hover {
+    border-color: rgba(143,255,178,0.6);
+    color: var(--white);
+    background: rgba(143,255,178,0.12);
+  }
+
+  .persistent-player.minimized .persistent-player-minimize {
+    display: none;
+  }
+
+  /* Keep both player actions aligned and equally easy to tap. */
+  .persistent-player-minimize,
+  .persistent-player-stop {
+    top: 10px;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 50%;
+    background: linear-gradient(145deg, rgba(255,255,255,0.18), rgba(255,255,255,0.05)), rgba(9,18,36,0.5);
+    color: rgba(255,255,255,0.78);
+    box-sizing: border-box;
+  }
+
+  .persistent-player-minimize { right: 50px; }
+  .persistent-player-stop { right: 10px; }
+
+  .persistent-player-minimize svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  .persistent-player-minimize:hover,
+  .persistent-player-stop:hover {
+    border-color: rgba(143,255,178,0.68);
+    color: #fff;
+    background: linear-gradient(145deg, rgba(143,255,178,0.24), rgba(255,255,255,0.08)), rgba(9,18,36,0.62);
+  }
+
+  .persistent-player.minimized .persistent-player-stop {
+    top: 50%;
+    right: 10px;
     transform: translateY(-50%);
   }
 

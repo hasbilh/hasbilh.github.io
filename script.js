@@ -255,13 +255,23 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
 }
 
 function getSmartlinkUrl(item) {
-  const url = new URL(`/link/${getReleaseShortCode(item)}/`, DISCOGRAPHY_API_BASE);
+  // Smartlink pages are served by the main GitHub Pages site, not the API domain.
+  const siteOrigin = /^https?:$/i.test(window.location.protocol)
+    ? window.location.origin
+    : 'https://hasbilh.github.io';
+  const url = new URL('/link/', siteOrigin);
+  url.searchParams.set('id', getReleaseShortCode(item));
   return url.href;
 }
 
 function normalizeYouTubeId(value) {
   const id = String(value || '').trim();
   return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : '';
+}
+
+function getPlayableYouTubeId(item) {
+  const metadata = typeof platformMetadata !== 'undefined' ? platformMetadata[item?.title] || {} : {};
+  return normalizeYouTubeId(metadata.youtubeId || item?.youtubeId);
 }
 
 function formatReleaseDate(value) {
@@ -330,16 +340,18 @@ function buildCard(item, index, isProduced) {
   const typeLabel = (typeKeyMap[normalizedType] ? getText(typeKeyMap[normalizedType]) : (item.type || 'Single'));
   const safeTitle = escapeHtml(item.title);
   const safeArtist = escapeHtml(item.artist);
+  const coverLabel = item.artist ? `${item.artist} - ${item.title}` : item.title;
+  const safeCoverLabel = escapeHtml(coverLabel);
   const safeCover = safeExternalUrl(item.cover, '');
   const artistLine = item.artist ? `<br><span style="font-size:11px;color:var(--muted2);">${safeArtist}</span>` : '';
 
   card.innerHTML = `
-    <div class="disco-cover">
+    <div class="disco-cover" title="${safeCoverLabel}">
       ${safeCover
-        ? `<img class="disco-img" src="${escapeHtml(safeCover)}" alt="${safeTitle}" loading="lazy">`
+        ? `<img class="disco-img" src="${escapeHtml(safeCover)}" alt="${safeCoverLabel}" title="${safeCoverLabel}" loading="lazy">`
         : `<div class="disco-cover-placeholder" style="background:linear-gradient(135deg,${c1},${c2})">${escapeHtml(initials)}</div>`
       }
-      ${item.spotifyTrackId ? `<button class="disco-play-overlay" type="button" aria-label="Putar ${safeTitle}">
+      ${(item.spotifyTrackId || getPlayableYouTubeId(item)) ? `<button class="disco-play-overlay" type="button" aria-label="Putar ${safeTitle}">
         <div class="play-icon">
           <svg width="18" height="18" viewBox="0 0 18 18"><polygon points="4,2 16,9 4,16"/></svg>
         </div>
@@ -376,7 +388,8 @@ function buildCard(item, index, isProduced) {
       const img = document.createElement('img');
       img.className = 'disco-img';
       img.src = url;
-      img.alt = item.title;
+      img.alt = coverLabel;
+      img.title = coverLabel;
       img.loading = 'lazy';
       img.onerror = () => img.replaceWith(createCoverPlaceholder(initials, c1, c2));
       currentCover.replaceWith(img);
@@ -392,6 +405,8 @@ let modalPreviouslyFocused = null;
 let currentMediaTitle = '';
 let modalMediaInteracted = false;
 let currentModalVideo = null;
+let currentModalItem = null;
+let persistentYouTubeId = null;
 let currentMiniVideo = null;
 let spotifyController = null;
 let spotifyControllerReady = false;
@@ -453,6 +468,7 @@ function updatePersistentPlayerUi() {
   }
 
   player.classList.toggle('is-playing', persistentPlaying);
+  player.classList.toggle('youtube-mode', Boolean(persistentYouTubeId));
   playButton?.setAttribute('aria-label', persistentPlaying ? 'Pause audio' : 'Play audio');
   if (progressFill) {
     const ratio = persistentDuration > 0 ? Math.min(1, persistentPosition / persistentDuration) : 0;
@@ -482,11 +498,15 @@ function setPersistentTrackInfo(item) {
   if (title) title.textContent = item?.title || 'Spotify';
   if (artist) artist.textContent = item?.artist || 'Hasbi LH';
   if (source) {
-    const spotifyUrl = item?.spotifyTrackId && /^[A-Za-z0-9]{22}$/.test(item.spotifyTrackId)
+    const hasSpotifyTrack = item?.spotifyTrackId && /^[A-Za-z0-9]{22}$/.test(item.spotifyTrackId);
+    const youtubeId = getPlayableYouTubeId(item);
+    const spotifyUrl = hasSpotifyTrack
       ? `https://open.spotify.com/track/${item.spotifyTrackId}`
-      : 'https://open.spotify.com/';
+      : youtubeId
+        ? `https://www.youtube.com/watch?v=${youtubeId}`
+        : 'https://open.spotify.com/';
     source.href = spotifyUrl;
-    source.textContent = getText('player.open_spotify');
+    source.textContent = hasSpotifyTrack ? getText('player.open_spotify') : getText('player.open_youtube');
   }
   if (!safeCover && item?.spotifyTrackId) {
     resolveCoverFromSpotify(item).then(url => {
@@ -716,6 +736,11 @@ function pauseSpotifyTrack() {
   updatePersistentPlayerUi();
 }
 
+function sendYouTubePlayerCommand(command) {
+  const frame = document.querySelector('#persistent-player-embed iframe');
+  frame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func: command, args: [] }), '*');
+}
+
 function resumeSpotifyTrack() {
   if (!persistentSpotifyTrackId) return;
   if (!spotifyController || !spotifyControllerReady) {
@@ -725,6 +750,26 @@ function resumeSpotifyTrack() {
   Promise.resolve(spotifyController.resume?.()).catch(() => {});
   persistentPlaying = true;
   updatePersistentPlayerUi();
+}
+
+function pausePersistentAudio() {
+  if (persistentYouTubeId) {
+    sendYouTubePlayerCommand('pauseVideo');
+    persistentPlaying = false;
+    updatePersistentPlayerUi();
+    return;
+  }
+  pauseSpotifyTrack();
+}
+
+function resumePersistentAudio() {
+  if (persistentYouTubeId) {
+    sendYouTubePlayerCommand('playVideo');
+    persistentPlaying = true;
+    updatePersistentPlayerUi();
+    return;
+  }
+  resumeSpotifyTrack();
 }
 
 window.onSpotifyIframeApiReady = IFrameAPI => {
@@ -739,10 +784,11 @@ function stopPersistentPlayer() {
   const player = document.getElementById('persistent-player');
   const playerEmbed = document.getElementById('persistent-player-embed');
   if (!player) return;
-  pauseSpotifyTrack();
+  pausePersistentAudio();
   pendingSpotifyTrackId = null;
   pendingSpotifyTrackUri = '';
   persistentSpotifyTrackId = null;
+  persistentYouTubeId = null;
   persistentDiscographyItem = null;
   persistentPlaying = false;
   persistentPosition = 0;
@@ -756,7 +802,7 @@ function stopPersistentPlayer() {
 
 function minimizePersistentPlayer() {
   const player = document.getElementById('persistent-player');
-  if (!player || !persistentSpotifyTrackId) return;
+  if (!player || (!persistentSpotifyTrackId && !persistentYouTubeId)) return;
   player.classList.remove('show');
   player.classList.add('minimized');
   player.setAttribute('aria-label', 'Buka audio player');
@@ -873,13 +919,16 @@ function openVideoMiniPlayerModal() {
 
 function playDiscographyItem(item) {
   const spotifyTrackId = item?.spotifyTrackId;
-  if (!spotifyTrackId || !/^[A-Za-z0-9]{22}$/.test(spotifyTrackId)) return;
+  const youtubeId = getPlayableYouTubeId(item);
+  const hasSpotifyTrack = Boolean(spotifyTrackId && /^[A-Za-z0-9]{22}$/.test(spotifyTrackId));
+  if (!hasSpotifyTrack && !youtubeId) return;
   const playerEmbed = document.getElementById('persistent-player-embed');
   if (!playerEmbed) return;
 
   stopVideoPlayback();
   stopPersistentPlayer();
-  persistentSpotifyTrackId = spotifyTrackId;
+  persistentSpotifyTrackId = hasSpotifyTrack ? spotifyTrackId : null;
+  persistentYouTubeId = hasSpotifyTrack ? null : youtubeId;
   persistentDiscographyItem = item;
   persistentPlaying = true;
   persistentPosition = 0;
@@ -888,7 +937,19 @@ function playDiscographyItem(item) {
   playerEmbed.innerHTML = '';
   showPersistentPlayer();
   updatePersistentPlayerUi();
-  playSpotifyTrack(spotifyTrackId, item?.spotifyUri);
+  if (hasSpotifyTrack) {
+    playSpotifyTrack(spotifyTrackId, item?.spotifyUri);
+  } else {
+    const videoTitle = escapeHtml(item?.title || 'YouTube');
+    playerEmbed.innerHTML = `
+      <iframe
+        src="https://www.youtube.com/embed/${youtubeId}?autoplay=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1"
+        title="${videoTitle}"
+        allow="autoplay; encrypted-media; picture-in-picture"
+        referrerpolicy="strict-origin-when-cross-origin"
+      ></iframe>
+    `;
+  }
 }
 
 function openPersistentPlayerTrackModal() {
@@ -918,6 +979,7 @@ function prepareModalOpen() {
 
 function openModal(item, c1, c2, isProduced) {
   const requestToken = prepareModalOpen();
+  currentModalItem = item;
   currentMediaTitle = item.artist ? `${item.title} - ${item.artist}` : item.title;
   const overlay = document.getElementById('modal-overlay');
   const initials = makeInitials(item.title);
@@ -925,6 +987,15 @@ function openModal(item, c1, c2, isProduced) {
 
   // Cover
   const coverContainer = document.getElementById('modal-cover-container');
+  const modalPlay = document.getElementById('modal-play');
+  if (modalPlay) {
+    const canPlay = Boolean(
+      (item.spotifyTrackId && /^[A-Za-z0-9]{22}$/.test(item.spotifyTrackId)) || getPlayableYouTubeId(item),
+    );
+    modalPlay.hidden = !canPlay;
+    modalPlay.setAttribute('aria-label', getText('modal.play'));
+    modalPlay.title = getText('modal.play');
+  }
   if (safeCover) {
     coverContainer.innerHTML = `<img class="modal-cover" src="${escapeHtml(safeCover)}" alt="${escapeHtml(item.title)}">`;
   } else {
@@ -1144,12 +1215,18 @@ function closeModal() {
     document.getElementById('modal-embed').innerHTML = '';
     document.getElementById('modal-extra-details')?.remove();
     currentModalVideo = null;
+    currentModalItem = null;
     modalMediaInteracted = false;
     modalPreviouslyFocused?.focus?.();
     modalPreviouslyFocused = null;
     modalCleanupTimer = null;
   }, 300);
 }
+
+document.getElementById('modal-play')?.addEventListener('click', event => {
+  event.stopPropagation();
+  if (currentModalItem) playDiscographyItem(currentModalItem);
+});
 
 const navToggle = document.getElementById('nav-toggle');
 const nav = document.querySelector('nav');
@@ -1630,6 +1707,11 @@ function renderPagination(totalItems, totalPages, container) {
   container.appendChild(nextBtn);
 
   container.appendChild(info);
+
+  const hint = document.createElement('p');
+  hint.className = 'disco-interaction-hint';
+  hint.textContent = getText('discography.interaction_hint');
+  container.appendChild(hint);
 }
 
 function getPageNumbers(current, total) {
@@ -1826,6 +1908,9 @@ function openVideoModal(video, keepCurrentPlayer = false) {
   if (shouldReloadVideo) closeVideoMiniPlayer();
   prepareModalOpen();
   currentModalVideo = video;
+  currentModalItem = null;
+  const modalPlay = document.getElementById('modal-play');
+  if (modalPlay) modalPlay.hidden = true;
   modalMediaInteracted = true;
   currentMediaTitle = video.title || 'YouTube';
   const overlay = document.getElementById('modal-overlay');
@@ -1904,12 +1989,11 @@ fetchYouTubeRSS();
 
 document.getElementById('persistent-player-stop')?.addEventListener('click', event => {
   event.stopPropagation();
-  const player = document.getElementById('persistent-player');
-  if (player?.classList.contains('minimized')) {
-    stopPersistentPlayer();
-  } else {
-    minimizePersistentPlayer();
-  }
+  stopPersistentPlayer();
+});
+document.getElementById('persistent-player-minimize')?.addEventListener('click', event => {
+  event.stopPropagation();
+  minimizePersistentPlayer();
 });
 document.getElementById('persistent-player')?.addEventListener('click', event => {
   const player = event.currentTarget;
@@ -1918,9 +2002,9 @@ document.getElementById('persistent-player')?.addEventListener('click', event =>
 });
 document.getElementById('persistent-player-title')?.addEventListener('click', openPersistentPlayerTrackModal);
 document.getElementById('persistent-player-play')?.addEventListener('click', () => {
-  if (!persistentSpotifyTrackId) return;
-  if (persistentPlaying) pauseSpotifyTrack();
-  else resumeSpotifyTrack();
+  if (!persistentSpotifyTrackId && !persistentYouTubeId) return;
+  if (persistentPlaying) pausePersistentAudio();
+  else resumePersistentAudio();
 });
 document.getElementById('video-mini-title')?.addEventListener('click', openVideoMiniPlayerModal);
 document.getElementById('video-mini-close')?.addEventListener('click', closeVideoMiniPlayer);

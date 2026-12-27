@@ -4525,6 +4525,65 @@
     color: #526887;
   }
 
+  /* Keep mobile preferences grouped directly beside the menu button. */
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    order: 1;
+    margin-left: 22px;
+    margin-right: auto;
+    flex: 0 0 auto;
+  }
+
+  .nav-actions .nav-preferences {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    flex: 0 0 auto;
+  }
+
+  @media (max-width: 768px) {
+    nav {
+      justify-content: flex-start;
+    }
+
+    .nav-actions {
+      order: 2;
+      margin-left: auto;
+      margin-right: 0;
+      gap: 6px;
+    }
+
+    .nav-actions .nav-preferences {
+      gap: 5px;
+    }
+
+    .nav-actions .theme-toggle {
+      width: 38px;
+      height: 38px;
+    }
+
+    .nav-actions .lang-switch {
+      padding: 3px;
+      gap: 1px;
+    }
+
+    .nav-actions .lang-switch .lang-btn {
+      padding: 6px 7px;
+      font-size: 11px;
+    }
+
+    .nav-actions .nav-toggle {
+      display: inline-flex;
+      order: 2;
+      margin: 0;
+      width: 38px;
+      height: 38px;
+    }
+  }
+
   /* Final navbar glass override (after responsive navbar rules). */
   nav {
     border-color: rgba(255,255,255,0.2);

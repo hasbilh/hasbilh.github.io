@@ -139,7 +139,7 @@ const TRANSLATIONS = {
     'cta.listen': 'Listen Now',
     'misc.scroll': 'Scroll',
     'label.about': '01 - About',
-    'title.about': 'ABOUT THE ARTIST',
+    'title.about': 'ABOUT HASBI LH',
     'label.discography': '02 - Songs',
     'title.discography': 'DISCOGRAPHY',
     'stat.genre': 'Main Genre',

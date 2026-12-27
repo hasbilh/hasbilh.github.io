@@ -1,14 +1,32 @@
 ﻿// ====== PROGRESS BAR ======
-window.addEventListener('scroll', () => {
+let scrollUpdateFrame = 0;
+
+function updateScrollUi() {
+  scrollUpdateFrame = 0;
   const el = document.documentElement;
-  const pct = el.scrollTop / (el.scrollHeight - el.clientHeight) * 100;
-  document.getElementById('progress-bar').style.width = pct + '%';
-});
+  const progressBar = document.getElementById('progress-bar');
+  const scrollRange = el.scrollHeight - el.clientHeight;
+  const progress = scrollRange > 0 ? Math.max(0, Math.min(1, el.scrollTop / scrollRange)) : 0;
+  if (progressBar) progressBar.style.transform = `scaleX(${progress})`;
+
+  const backToTop = document.getElementById('back-to-top');
+  if (backToTop) backToTop.classList.toggle('visible', window.scrollY > 500);
+  positionVideoPlayerInModal();
+}
+
+function scheduleScrollUiUpdate() {
+  if (!scrollUpdateFrame) scrollUpdateFrame = requestAnimationFrame(updateScrollUi);
+}
+
+window.addEventListener('scroll', scheduleScrollUiUpdate, { passive: true });
 
 // ====== PARTICLES ======
 (function() {
   const container = document.getElementById('particles');
-  for (let i = 0; i < 30; i++) {
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isSmallScreen = window.matchMedia('(max-width: 768px)').matches;
+  const particleCount = reduceMotion ? 0 : (isSmallScreen ? 10 : 18);
+  for (let i = 0; i < particleCount; i++) {
     const p = document.createElement('div');
     p.className = 'particle';
     const size = Math.random() * 3 + 1;
@@ -729,17 +747,29 @@ function stopPersistentPlayer() {
   persistentPlaying = false;
   persistentPosition = 0;
   persistentDuration = 0;
-  player.classList.remove('show');
+  player.classList.remove('show', 'minimized');
   player.setAttribute('aria-hidden', 'true');
   document.body.classList.remove('has-persistent-player');
   if (playerEmbed) playerEmbed.innerHTML = '';
   updatePersistentPlayerUi();
 }
 
+function minimizePersistentPlayer() {
+  const player = document.getElementById('persistent-player');
+  if (!player || !persistentSpotifyTrackId) return;
+  player.classList.remove('show');
+  player.classList.add('minimized');
+  player.setAttribute('aria-label', 'Buka audio player');
+  player.setAttribute('aria-hidden', 'false');
+  document.body.classList.remove('has-persistent-player');
+}
+
 function showPersistentPlayer() {
   const player = document.getElementById('persistent-player');
   if (!player) return;
+  player.classList.remove('minimized');
   player.classList.add('show');
+  player.removeAttribute('aria-label');
   player.setAttribute('aria-hidden', 'false');
   document.body.classList.add('has-persistent-player');
 }
@@ -779,15 +809,16 @@ function setVideoMiniPlayerIframe(video, videoId, forceReload = false) {
   const currentFrame = embed.querySelector('iframe');
   const currentId = player.dataset.videoId;
   if (forceReload || !currentFrame || currentId !== videoId) {
+    const videoTitle = escapeHtml(video?.title || 'YouTube');
     embed.innerHTML = `
       <div class="modal-video-embed">
         <iframe
           src="https://www.youtube.com/embed/${videoId}?rel=0"
-          title="${escapeHtml(video?.title || 'YouTube')}"
+          title="${videoTitle}"
           frameborder="0"
+          referrerpolicy="strict-origin-when-cross-origin"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowfullscreen
-          style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;"
         ></iframe>
       </div>
     `;
@@ -970,6 +1001,7 @@ function openModal(item, c1, c2, isProduced) {
   const platformMeta = platformMetadata[item.title] || {};
   const platforms = document.getElementById('modal-platforms');
   platforms.className = 'platform-links';
+  platforms.hidden = false;
   const spotifyUrl = isSpotifyTrack
     ? `https://open.spotify.com/track/${spotifyTrackId}`
     : `https://open.spotify.com/search/${searchQuery}`;
@@ -1145,7 +1177,6 @@ function updateBackToTopVisibility() {
 if (backToTopButton) {
   updateBackToTopLabel();
   updateBackToTopVisibility();
-  window.addEventListener('scroll', updateBackToTopVisibility, { passive: true });
   backToTopButton.addEventListener('click', () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
@@ -1818,9 +1849,8 @@ function openVideoModal(video, keepCurrentPlayer = false) {
 
   const platforms = document.getElementById('modal-platforms');
   platforms.className = 'platform-links';
-  platforms.innerHTML = `
-    <a href="https://www.youtube.com/watch?v=${videoId}" target="_blank" rel="noopener noreferrer" class="platform-link">${escapeHtml(getText('modal.open_youtube'))}</a>
-  `;
+  platforms.innerHTML = '';
+  platforms.hidden = true;
 
   overlay.classList.add('open');
   overlay.setAttribute('aria-hidden', 'false');
@@ -1872,7 +1902,20 @@ async function fetchYouTubeRSS() {
 
 fetchYouTubeRSS();
 
-document.getElementById('persistent-player-stop')?.addEventListener('click', stopPersistentPlayer);
+document.getElementById('persistent-player-stop')?.addEventListener('click', event => {
+  event.stopPropagation();
+  const player = document.getElementById('persistent-player');
+  if (player?.classList.contains('minimized')) {
+    stopPersistentPlayer();
+  } else {
+    minimizePersistentPlayer();
+  }
+});
+document.getElementById('persistent-player')?.addEventListener('click', event => {
+  const player = event.currentTarget;
+  if (!player.classList.contains('minimized')) return;
+  showPersistentPlayer();
+});
 document.getElementById('persistent-player-title')?.addEventListener('click', openPersistentPlayerTrackModal);
 document.getElementById('persistent-player-play')?.addEventListener('click', () => {
   if (!persistentSpotifyTrackId) return;
@@ -1881,8 +1924,7 @@ document.getElementById('persistent-player-play')?.addEventListener('click', () 
 });
 document.getElementById('video-mini-title')?.addEventListener('click', openVideoMiniPlayerModal);
 document.getElementById('video-mini-close')?.addEventListener('click', closeVideoMiniPlayer);
-window.addEventListener('resize', positionVideoPlayerInModal);
-window.addEventListener('scroll', positionVideoPlayerInModal, { passive: true });
+window.addEventListener('resize', scheduleScrollUiUpdate, { passive: true });
 document.getElementById('persistent-progress-bar')?.addEventListener('click', event => {
   if (!persistentDuration || !spotifyController) return;
   const rect = event.currentTarget.getBoundingClientRect();

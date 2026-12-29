@@ -118,42 +118,31 @@
 
 
   <div class="disco-controls reveal reveal-delay-1">
-    <div class="about-stats-grid">
-      <div class="stat-card">
-        <div class="stat-card-num">Pop/Rock/Emo</div>
-        <div class="stat-card-label" data-i18n="stat.genre">Genre Utama</div>
+    <div class="about-intro">
+      <div class="about-artist-photo-wrap">
+        <img class="about-artist-photo" src="https://image-cdn-ak.spotifycdn.com/image/ab676161000051748a6278db2968161d1c13e9d7" alt="Hasbi LH" loading="lazy">
+      </div>
+      <div class="about-intro-copy">
+        <p class="about-bio" data-i18n="about.bio.p1">
+          <strong>Hasbi LH</strong> adalah musisi independen, penulis lagu, komposer, dan produser musik asal <strong>Cilacap, Indonesia</strong>. Dikenal dengan lagu dan lirik yang terinspirasi dari kisah pribadi dan budaya internet.
+        </p>
+        <p class="about-bio" data-i18n="about.bio.p2">
+          Perjalanan solonya dimulai dengan perilisan lagu berjudul <strong>"Pulang."</strong> Ia kemudian dikenal di kalangan penggemar JKT48 melalui lagu <strong>"Greesel Lutuna"</strong>. Hasbi merupakan mantan anggota band pop punk <strong>Brave Party</strong> sebagai gitaris dan trio grup <strong>RGH Project</strong> sebagai gitaris/keyboardist/bassist/produser.
+        </p>
+        <p class="about-bio" data-i18n="about.bio.p3">
+          Kini ia memproduksi seluruh karya solonya secara mandiri, mulai dari rekaman hingga mastering. Memadukan pop, emo, melodic, rock, dan R&B, ia menciptakan lagu yang terasa personal dan beresonansi dengan audiens niche.
+        </p>
       </div>
     </div>
 
-    <p class="about-bio" data-i18n="about.bio.p1">
-      <strong>Hasbi LH</strong> adalah musisi independen, penulis lagu, komposer, dan produser musik asal <strong>Cilacap, Indonesia</strong>. Dikenal dengan lagu dan lirik yang terinspirasi dari kisah pribadi dan budaya internet.
-    </p>
-    <p class="about-bio" data-i18n="about.bio.p2">
-      Perjalanan solonya dimulai dengan perilisan lagu berjudul <strong>"Pulang."</strong> Ia kemudian dikenal di kalangan penggemar JKT48 melalui lagu <strong>"Greesel Lutuna"</strong>. Hasbi merupakan mantan anggota band pop punk <strong>Brave Party</strong> sebagai gitaris dan trio grup <strong>RGH Project</strong> sebagai gitaris/keyboardist/bassist/produser.
-    </p>
-    <p class="about-bio" data-i18n="about.bio.p3">
-      Kini ia memproduksi seluruh karya solonya secara mandiri, mulai dari rekaman hingga mastering. Memadukan pop, emo, melodic, rock, dan R&B, ia menciptakan lagu yang terasa personal dan beresonansi dengan audiens niche.
-    </p>
-
-    <div class="about-top-tracks" aria-labelledby="about-top-tracks-title">
-      <div class="about-top-tracks-artist">
-        <div class="about-top-tracks-artist-image-wrap">
-          <img id="about-top-tracks-artist-image" class="about-top-tracks-artist-image" alt="Hasbi LH" loading="lazy" hidden>
-          <span class="about-top-tracks-artist-placeholder" aria-hidden="true">HLH</span>
-        </div>
-        <div class="about-top-tracks-artist-copy">
-          <h3 id="about-top-tracks-artist-name">Hasbi LH</h3>
-          <a id="about-top-tracks-follow" class="about-top-tracks-follow" href="https://open.spotify.com/artist/0368tIB0tl0hcEp1ugjBiY" target="_blank" rel="noopener noreferrer" data-i18n="about.follow_artist">Kunjungi Spotify</a>
-        </div>
-      </div>
-
+    <div id="about-top-tracks" class="about-top-tracks" aria-labelledby="about-top-tracks-title">
       <div class="about-top-tracks-heading">
         <p class="filter-label" id="about-top-tracks-title" data-i18n="about.top_tracks">Top Tracks</p>
-        <span class="about-top-tracks-meta" data-i18n="about.top_tracks_meta">Studio playlist</span>
       </div>
       <div id="about-top-tracks-list" class="about-top-tracks-list" aria-live="polite">
         <div class="about-top-tracks-loading" data-i18n="about.top_tracks_loading">Memuat top tracks...</div>
       </div>
+      <button id="about-top-tracks-more" class="about-top-tracks-more" type="button" data-i18n="about.top_tracks_more" hidden>See more</button>
     </div>
 
   </div>

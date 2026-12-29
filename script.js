@@ -416,6 +416,8 @@ let persistentDuration = 0;
 let spotifyTopTracks = null;
 let spotifyArtist = null;
 let topTracksLoading = true;
+let aboutTopTracksExpanded = false;
+const ABOUT_TOP_TRACKS_INITIAL_COUNT = 3;
 
 function hideSpotifyControllerFrame() {
   const host = document.getElementById('spotify-hidden-player');
@@ -585,33 +587,6 @@ async function loadAboutTopTracks() {
   }
 }
 
-function renderAboutTopTracksArtist() {
-  const image = document.getElementById('about-top-tracks-artist-image');
-  const placeholder = document.querySelector('.about-top-tracks-artist-placeholder');
-  const name = document.getElementById('about-top-tracks-artist-name');
-  const follow = document.getElementById('about-top-tracks-follow');
-  const safeImage = safeExternalUrl(spotifyArtist?.image, '');
-  const safeArtistUrl = safeExternalUrl(spotifyArtist?.external_url, 'https://open.spotify.com/artist/0368tIB0tl0hcEp1ugjBiY');
-
-  if (name) name.textContent = spotifyArtist?.name || 'Hasbi LH';
-  if (follow) follow.href = safeArtistUrl;
-  if (image) {
-    if (safeImage) {
-      image.src = safeImage;
-      image.hidden = false;
-      image.onerror = () => {
-        image.hidden = true;
-        if (placeholder) placeholder.hidden = false;
-      };
-      if (placeholder) placeholder.hidden = true;
-    } else {
-      image.removeAttribute('src');
-      image.hidden = true;
-      if (placeholder) placeholder.hidden = false;
-    }
-  }
-}
-
 function getTrackDurationLabel(item) {
   const duration = Number(item?.duration || 0) || (Number(item?.durationMs || 0) / 1000);
   return duration > 0 ? formatPlaybackTime(duration) : '—:—';
@@ -624,22 +599,27 @@ function replaceAboutTrackCover(container, title) {
 
 function renderAboutTopTracks() {
   const list = document.getElementById('about-top-tracks-list');
+  const moreButton = document.getElementById('about-top-tracks-more');
   if (!list) return;
-  renderAboutTopTracksArtist();
-
   if (topTracksLoading) {
     list.innerHTML = `<div class="about-top-tracks-loading">${escapeHtml(getText('about.top_tracks_loading'))}</div>`;
+    if (moreButton) moreButton.hidden = true;
     return;
   }
 
   const tracks = getAboutTopTracks();
   if (!tracks.length) {
     list.innerHTML = `<div class="about-top-tracks-empty">${escapeHtml(getText('about.top_tracks_empty'))}</div>`;
+    if (moreButton) moreButton.hidden = true;
     return;
   }
 
+  const visibleTracks = aboutTopTracksExpanded
+    ? tracks
+    : tracks.slice(0, ABOUT_TOP_TRACKS_INITIAL_COUNT);
+
   list.innerHTML = '';
-  tracks.forEach((item, index) => {
+  visibleTracks.forEach((item, index) => {
     const title = item.title || 'Spotify';
     const artist = item.artist || 'Hasbi LH';
     const safeCover = safeExternalUrl(item.cover, '');
@@ -688,6 +668,13 @@ function renderAboutTopTracks() {
     }
   });
 
+  if (moreButton) {
+    moreButton.hidden = tracks.length <= ABOUT_TOP_TRACKS_INITIAL_COUNT;
+    moreButton.textContent = getText(
+      aboutTopTracksExpanded ? 'about.top_tracks_less' : 'about.top_tracks_more'
+    );
+  }
+
   updateAboutTopTracksUi();
 }
 
@@ -703,6 +690,19 @@ function updateAboutTopTracksUi() {
     }
   });
 }
+
+document.getElementById('about-top-tracks-more')?.addEventListener('click', () => {
+  aboutTopTracksExpanded = !aboutTopTracksExpanded;
+  renderAboutTopTracks();
+  if (!aboutTopTracksExpanded) {
+    requestAnimationFrame(() => {
+      document.getElementById('about-top-tracks')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    });
+  }
+});
 
 function initSpotifyController(IFrameAPI = window.SpotifyIframeApi) {
   const host = document.getElementById('spotify-hidden-player');

@@ -984,11 +984,11 @@
     background: rgba(255,255,255,0.05);
     border: 1px solid var(--border);
     border-radius: 50%;
-    width: 24px; height: 24px;
+    width: 28px; height: 28px;
     display: flex; align-items: center; justify-content: center;
     cursor: pointer;
     color: var(--muted);
-    font-size: 13px;
+    font-size: 14px;
     transition: all 0.2s;
   }
   .modal-close:hover { background: rgba(255,255,255,0.1); color: var(--white); }
@@ -2261,8 +2261,8 @@
   .modal-close {
     top: 6px;
     right: 6px;
-    width: 24px;
-    height: 24px;
+    width: 28px;
+    height: 28px;
   }
 
   .modal-credits {
@@ -2872,8 +2872,8 @@
 
   .back-to-top svg,
   .floating-action svg {
-    width: 24px;
-    height: 24px;
+    width: 28px;
+    height: 28px;
   }
 
   .contact-dialog-overlay {
@@ -4257,8 +4257,8 @@
   .persistent-player-minimize,
   .persistent-player-stop {
     top: 6px;
-    width: 24px;
-    height: 24px;
+    width: 28px;
+    height: 28px;
     padding: 0;
     border: 1px solid rgba(255,255,255,0.2);
     border-radius: 50%;
@@ -4267,12 +4267,12 @@
     box-sizing: border-box;
   }
 
-  .persistent-player-minimize { right: 36px; }
+  .persistent-player-minimize { right: 40px; }
   .persistent-player-stop { right: 6px; }
 
   .persistent-player-minimize svg {
-    width: 12px;
-    height: 12px;
+    width: 14px;
+    height: 14px;
     fill: none;
     stroke: currentColor;
     stroke-width: 2;

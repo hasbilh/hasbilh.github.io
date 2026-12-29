@@ -452,6 +452,27 @@ function formatPlaybackTime(seconds) {
   return `${minutes}:${secs.toString().padStart(2, '0')}`;
 }
 
+function updatePersistentPlayerMarquees() {
+  document.querySelectorAll('.persistent-player-title, .persistent-player-info span').forEach(container => {
+    const text = container.querySelector('.persistent-player-marquee-text');
+    if (!text) return;
+    container.classList.remove('is-overflowing');
+    text.style.removeProperty('--marquee-distance');
+    requestAnimationFrame(() => {
+      const overflow = text.scrollWidth - container.clientWidth;
+      if (overflow > 4) {
+        text.style.setProperty('--marquee-distance', `${-(overflow + 28)}px`);
+        container.classList.add('is-overflowing');
+      }
+    });
+  });
+}
+
+function marqueeMarkup(value) {
+  const safeValue = escapeHtml(value || '');
+  return `<span class="persistent-player-marquee-text">${safeValue}</span>`;
+}
+
 function updatePersistentPlayerUi() {
   const player = document.getElementById('persistent-player');
   const playButton = document.getElementById('persistent-player-play');
@@ -495,9 +516,9 @@ function setPersistentTrackInfo(item) {
     // Once a real track is loaded, keep its title independent from the
     // translated placeholder label in the HTML.
     title.removeAttribute('data-i18n');
-    title.textContent = item?.title || 'Spotify';
+    title.innerHTML = marqueeMarkup(item?.title || 'Spotify');
   }
-  if (artist) artist.textContent = item?.artist || 'Hasbi LH';
+  if (artist) artist.innerHTML = marqueeMarkup(item?.artist || 'Hasbi LH');
   if (source) {
     const hasSpotifyTrack = item?.spotifyTrackId && /^[A-Za-z0-9]{22}$/.test(item.spotifyTrackId);
     const youtubeId = getPlayableYouTubeId(item);
@@ -509,6 +530,7 @@ function setPersistentTrackInfo(item) {
     source.href = spotifyUrl;
     source.textContent = hasSpotifyTrack ? getText('player.open_spotify') : getText('player.open_youtube');
   }
+  updatePersistentPlayerMarquees();
   if (!safeCover && item?.spotifyTrackId) {
     resolveCoverFromSpotify(item).then(url => {
       if (!url || !cover || persistentDiscographyItem !== item) return;
@@ -797,7 +819,7 @@ function stopPersistentPlayer() {
   const title = document.getElementById('persistent-player-title');
   if (title) {
     title.setAttribute('data-i18n', 'player.default_title');
-    title.textContent = getText('player.default_title');
+    title.innerHTML = marqueeMarkup(getText('player.default_title'));
   }
   player.classList.remove('show', 'minimized');
   player.setAttribute('aria-hidden', 'true');

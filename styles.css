@@ -2380,10 +2380,9 @@
     line-height: 1.25;
     text-align: left;
     cursor: pointer;
-    white-space: normal;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    white-space: nowrap;
+    display: block;
+    text-overflow: clip;
   }
 
   .persistent-player-title:hover,
@@ -2399,10 +2398,26 @@
     color: #b3b3b3;
     font-size: 12px;
     line-height: 1.25;
-    white-space: normal;
-    overflow: visible;
+    white-space: nowrap;
+    overflow: hidden;
     text-overflow: clip;
-    overflow-wrap: anywhere;
+  }
+
+  .persistent-player-marquee-text {
+    display: inline-block;
+    min-width: max-content;
+    transform: translateX(0);
+  }
+
+  .persistent-player-title.is-overflowing .persistent-player-marquee-text,
+  .persistent-player-info span.is-overflowing .persistent-player-marquee-text {
+    animation: persistent-player-marquee 5s linear infinite;
+    animation-delay: 0s;
+  }
+
+  @keyframes persistent-player-marquee {
+    0%, 15% { transform: translateX(0); }
+    85%, 100% { transform: translateX(var(--marquee-distance)); }
   }
 
   .persistent-player-source {

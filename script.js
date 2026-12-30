@@ -49,7 +49,7 @@ document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
 
 // ====== TRANSLATION HELPERS ======
 function getText(key) {
-  const lang = localStorage.getItem('site_lang') || 'en';
+  const lang = localStorage.getItem('site_lang') || 'id';
   return (TRANSLATIONS[lang] && TRANSLATIONS[lang][key]) || (TRANSLATIONS['en'] && TRANSLATIONS['en'][key]) || TRANSLATIONS['id'][key] || key;
 }
 
@@ -120,7 +120,7 @@ if (themeToggle) {
 }
 
 function applyTranslations(lang) {
-  const dict = TRANSLATIONS[lang] || TRANSLATIONS['en'] || TRANSLATIONS['id'];
+  const dict = TRANSLATIONS[lang] || TRANSLATIONS['id'] || TRANSLATIONS['en'];
   document.documentElement.lang = lang === 'ja' ? 'ja' : lang;
   document.querySelectorAll('[data-i18n]').forEach(el => {
     const key = el.getAttribute('data-i18n');
@@ -156,7 +156,7 @@ function setActiveLangButton(container, lang) {
 }
 
 if (langSelectEl) {
-  const saved = localStorage.getItem('site_lang') || 'en';
+  const saved = localStorage.getItem('site_lang') || 'id';
   // if it's a native select element (legacy), handle value
   if (langSelectEl.tagName && langSelectEl.tagName.toLowerCase() === 'select') {
     langSelectEl.value = saved;
@@ -275,7 +275,7 @@ function formatReleaseDate(value) {
   const date = new Date(`${value}T00:00:00`);
   if (Number.isNaN(date.getTime())) return value;
   const localeMap = { id: 'id-ID', en: 'en-US', ja: 'ja-JP' };
-  const locale = localeMap[localStorage.getItem('site_lang') || 'en'] || 'en-US';
+  const locale = localeMap[localStorage.getItem('site_lang') || 'id'] || 'id-ID';
   return date.toLocaleDateString(locale, {
     day: 'numeric',
     month: 'long',
@@ -823,6 +823,7 @@ function stopPersistentPlayer() {
   }
   player.classList.remove('show', 'minimized');
   player.setAttribute('aria-hidden', 'true');
+  player.hidden = true;
   document.body.classList.remove('has-persistent-player');
   if (playerEmbed) playerEmbed.innerHTML = '';
   updatePersistentPlayerUi();
@@ -843,6 +844,7 @@ function showPersistentPlayer() {
   if (!player) return;
   player.classList.remove('minimized');
   player.classList.add('show');
+  player.hidden = false;
   player.removeAttribute('aria-label');
   player.setAttribute('aria-hidden', 'false');
   document.body.classList.add('has-persistent-player');

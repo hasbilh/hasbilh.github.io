@@ -131,7 +131,7 @@ const TRANSLATIONS = {
   },
   en: {
     'nav.about': 'About',
-    'nav.services': 'Behind the Work',
+    'nav.services': 'Activities',
     'nav.discography': 'Discography',
     'nav.filmography': 'Filmography',
     'nav.videos': 'Videos',
@@ -260,7 +260,7 @@ const TRANSLATIONS = {
   },
   ja: {
     'nav.about': '概要',
-    'nav.services': '制作の舞台裏',
+    'nav.services': '活動',
     'nav.discography': 'ディスコグラフィー',
     'nav.filmography': 'フィルモグラフィー',
     'nav.videos': 'ビデオ',

@@ -1437,7 +1437,10 @@
 
   .social-btn {
     display: flex;
+    flex: 0 0 132px;
+    width: 132px;
     align-items: center;
+    justify-content: center;
     gap: 8px;
     padding: 10px 20px;
     background: rgba(255,255,255,0.04);
@@ -1448,6 +1451,12 @@
     font-size: 12px;
     font-weight: 500;
     transition: all 0.2s;
+  }
+
+  .back-to-top svg,
+  .floating-action svg {
+    width: 24px;
+    height: 24px;
   }
   .social-btn:hover { border-color: var(--border2); color: var(--white); background: rgba(255,255,255,0.08); transform: translateY(-2px); }
 
@@ -1941,7 +1950,7 @@
     background-repeat: repeat;
     background-size: 96px 96px;
     background-position: center;
-    opacity: 0.045;
+    opacity: 0.02;
     filter: grayscale(1);
     -webkit-mask-image: linear-gradient(to bottom, black 20%, transparent 90%);
     mask-image: linear-gradient(to bottom, black 20%, transparent 90%);
@@ -4808,6 +4817,10 @@
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
     }
+
+    .about-artist-photo-wrap {
+      justify-self: center;
+    }
   }
 
   /* Light-theme contrast pass for text and interactive elements. */
@@ -5657,6 +5670,57 @@
     border-color: rgba(185, 28, 28, 0.28);
     background: rgba(239, 68, 68, 0.13);
     color: #b91c1c;
+  }
+
+  /* Extend the Hasbi LH logo pattern across the entire page, not only the hero. */
+  body::before {
+    opacity: 0.01;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.018) 1px, transparent 1px),
+      url('favicon.png');
+    background-size: 100% 6px, 96px 96px;
+    background-repeat: repeat, repeat;
+    background-position: 0 0, center;
+    filter: grayscale(1);
+  }
+
+  .hero-grid {
+    background-image:
+      linear-gradient(rgba(37,99,235,0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(37,99,235,0.06) 1px, transparent 1px);
+    background-size: 60px 60px;
+    opacity: 0.45;
+  }
+
+  html[data-theme='light'] body::before {
+    opacity: 0.025;
+    background-image:
+      linear-gradient(rgba(20,45,82,0.035) 1px, transparent 1px),
+      url('favicon.png');
+    filter: grayscale(1) invert(1);
+  }
+
+  footer {
+    position: relative;
+    z-index: 1;
+    background: #070b16;
+  }
+
+  html[data-theme='light'] footer {
+    background: #f4f7fc;
+  }
+
+  @media (max-width: 768px) {
+    footer p {
+      font-size: 10px;
+      line-height: 1.5;
+    }
+  }
+
+
+  html[data-theme='light'] .hero-grid {
+    opacity: 0.35;
+    filter: none;
   }
 
   /* Solid controls for release year, category, and pagination. */

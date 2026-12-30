@@ -48,8 +48,15 @@ const revealObserver = new IntersectionObserver((entries) => {
 document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
 
 // ====== TRANSLATION HELPERS ======
+const DEFAULT_LANGUAGE = 'id';
+try {
+  localStorage.setItem('site_lang', DEFAULT_LANGUAGE);
+} catch (_) {
+  // Keep the in-memory fallback when storage is unavailable.
+}
+
 function getText(key) {
-  const lang = localStorage.getItem('site_lang') || 'id';
+  const lang = localStorage.getItem('site_lang') || DEFAULT_LANGUAGE;
   return (TRANSLATIONS[lang] && TRANSLATIONS[lang][key]) || (TRANSLATIONS['en'] && TRANSLATIONS['en'][key]) || TRANSLATIONS['id'][key] || key;
 }
 
@@ -156,7 +163,7 @@ function setActiveLangButton(container, lang) {
 }
 
 if (langSelectEl) {
-  const saved = localStorage.getItem('site_lang') || 'id';
+  const saved = localStorage.getItem('site_lang') || DEFAULT_LANGUAGE;
   // if it's a native select element (legacy), handle value
   if (langSelectEl.tagName && langSelectEl.tagName.toLowerCase() === 'select') {
     langSelectEl.value = saved;
@@ -275,7 +282,7 @@ function formatReleaseDate(value) {
   const date = new Date(`${value}T00:00:00`);
   if (Number.isNaN(date.getTime())) return value;
   const localeMap = { id: 'id-ID', en: 'en-US', ja: 'ja-JP' };
-  const locale = localeMap[localStorage.getItem('site_lang') || 'id'] || 'id-ID';
+  const locale = localeMap[localStorage.getItem('site_lang') || DEFAULT_LANGUAGE] || 'id-ID';
   return date.toLocaleDateString(locale, {
     day: 'numeric',
     month: 'long',

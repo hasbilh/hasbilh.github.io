@@ -225,7 +225,7 @@
     font-size: clamp(80px, 15vw, 180px);
     line-height: 0.88;
     letter-spacing: 6px;
-    text-align: center;
+    text-align: left;
     position: relative;
     z-index: 2;
     opacity: 0;
@@ -366,6 +366,87 @@
     color: var(--white);
     line-height: 1;
     margin-bottom: 48px;
+  }
+
+  /* SERVICES */
+  .services-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(2, 240px);
+    gap: 14px;
+  }
+
+  .service-item {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    overflow: hidden;
+    background: var(--card);
+    transition: border-color 0.2s ease, transform 0.2s ease, background 0.2s ease;
+  }
+
+  .service-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    flex: 0 0 132px;
+    width: 100%;
+    padding: 18px 14px 14px;
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+    min-width: 0;
+  }
+
+  .service-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 62px;
+    width: 62px;
+    height: 62px;
+    border: 1px solid rgba(103, 160, 255, 0.28);
+    border-radius: 50%;
+    background: rgba(57, 120, 246, 0.12);
+    color: var(--accent2);
+    font-size: 15px;
+  }
+
+  .service-item:hover {
+    border-color: var(--accent2);
+    background: var(--card2);
+    transform: translateY(-2px);
+  }
+
+  .service-item:hover .service-icon {
+    border-color: rgba(103, 160, 255, 0.58);
+    background: rgba(57, 120, 246, 0.24);
+    color: var(--white);
+  }
+
+  .service-item h3 {
+    min-width: 0;
+    width: 100%;
+    flex: 0 0 auto;
+    margin: 0;
+    color: var(--white);
+    font-size: 19px;
+    line-height: 1.3;
+  }
+
+  .service-description {
+    margin: 0;
+    flex: 1;
+    padding: 16px 18px;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.65;
   }
 
   /* ABOUT */
@@ -2026,14 +2107,22 @@
     font-size: clamp(52px, 7vw, 84px);
     letter-spacing: 2px;
     text-wrap: balance;
+    text-align: left;
   }
 
   .section-intro {
     max-width: 760px;
     margin-top: -36px;
     margin-bottom: 44px;
+    margin-left: 0;
+    margin-right: 0;
     font-size: 15px;
     line-height: 1.8;
+    text-align: left;
+  }
+
+  section > .reveal:first-child {
+    text-align: left;
   }
 
   .divider {
@@ -4127,6 +4216,20 @@
     }
   }
 
+  /* Keep the services grid in three columns on tablet-sized previews;
+     switch to a single column only on narrow phones. */
+  @media (min-width: 521px) and (max-width: 768px) {
+    .services-list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(2, 220px);
+    }
+
+    .service-item {
+      height: 100%;
+      min-height: 0;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     html {
       scroll-behavior: auto;
@@ -4633,6 +4736,54 @@
     }
   }
 
+  /* Services grid must remain 3 columns on desktop/tablet. */
+  @media (min-width: 521px) {
+    .services-list {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      grid-template-rows: repeat(2, 240px) !important;
+      grid-auto-rows: unset !important;
+      gap: 14px !important;
+    }
+
+    .service-item {
+      height: 100% !important;
+      min-height: 0 !important;
+    }
+  }
+
+  /* Final layout override: tablet and desktop use the requested 3x2 grid. */
+  @media (min-width: 521px) {
+    .services-list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(2, 240px);
+      grid-auto-rows: unset;
+      gap: 14px;
+    }
+
+    .service-item {
+      height: 100%;
+      min-height: 0;
+    }
+  }
+
+  @media (min-width: 769px) {
+    section > .reveal:first-child,
+    section > .reveal:first-child .section-title,
+    section > .reveal:first-child .section-intro,
+    section > .reveal:first-child .section-label {
+      text-align: left;
+    }
+
+    section > .reveal:first-child .section-title {
+      font-size: clamp(52px, 7vw, 84px);
+    }
+
+    section > .reveal:first-child .section-intro {
+      margin-left: 0;
+      margin-right: 0;
+    }
+  }
+
   /* Desktop navbar order: menu first, then theme and language controls at the far right. */
   @media (min-width: 769px) {
     nav {
@@ -5117,6 +5268,10 @@
     display: none;
   }
 
+  section > .reveal:first-child {
+    text-align: center;
+  }
+
   section .section-title {
     text-align: center;
     font-size: clamp(38px, 11vw, 56px);
@@ -5127,6 +5282,43 @@
   section .section-intro {
     text-align: center;
     margin-top: 0;
+  }
+
+  .services-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-auto-rows: auto;
+    gap: 10px;
+  }
+
+  .service-item {
+    height: auto;
+    min-height: 190px;
+    padding: 0;
+    gap: 0;
+  }
+
+  .service-head {
+    flex-basis: 118px;
+    gap: 10px;
+    padding: 14px 10px 12px;
+  }
+
+  .service-icon {
+    flex-basis: 50px;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    font-size: 13px;
+  }
+
+  .service-item h3 {
+    font-size: 15px;
+  }
+
+  .service-description {
+    padding: 12px 14px;
+    font-size: 12px;
   }
 
   .about-top-tracks-heading {

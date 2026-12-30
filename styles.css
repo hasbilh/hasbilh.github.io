@@ -4621,6 +4621,27 @@
     }
   }
 
+  /* Desktop navbar order: menu first, then theme and language controls at the far right. */
+  @media (min-width: 769px) {
+    nav {
+      justify-content: flex-start;
+    }
+
+    nav > .nav-logo {
+      flex: 0 0 auto;
+    }
+
+    nav > .nav-links {
+      order: 2;
+      margin-left: auto;
+    }
+
+    nav > .nav-actions {
+      order: 3;
+      margin: 0 0 0 22px;
+    }
+  }
+
   /* Liquid-glass controls: filters, pagination, and Top Tracks toggle. */
   .filter-btn,
   .page-btn,
@@ -4748,6 +4769,45 @@
     border-color: #1d4ed8;
     background: #1d4ed8;
     box-shadow: 0 18px 40px rgba(37,99,235,0.3), inset 0 1px 0 rgba(255,255,255,0.38);
+  }
+
+  /* Animation performance: isolate expensive overlays and promote only animated layers. */
+  .modal-overlay,
+  .contact-dialog-overlay {
+    will-change: opacity;
+    contain: paint;
+    backdrop-filter: blur(14px) saturate(125%);
+    -webkit-backdrop-filter: blur(14px) saturate(125%);
+  }
+
+  .modal,
+  .contact-dialog {
+    will-change: transform;
+    contain: layout paint;
+  }
+
+  .disco-card,
+  .video-card {
+    contain: layout paint;
+  }
+
+  @media (max-width: 768px) {
+    /* Keep scrolling and modal transitions light on mobile GPUs. */
+    .modal-overlay,
+    .contact-dialog-overlay,
+    .modal,
+    .contact-dialog,
+    .back-to-top,
+    .floating-action,
+    .video-mini-player,
+    .persistent-player,
+    .modal-close,
+    .contact-dialog-close,
+    .video-mini-close,
+    .persistent-player-stop {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
   }
 
   /* Light-theme contrast pass for text and interactive elements. */

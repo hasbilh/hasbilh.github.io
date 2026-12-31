@@ -2091,5 +2091,39 @@ document.addEventListener('keydown', (event) => {
 
 });
 
+// ====== CONTENT PROTECTION ======
+// Prevent casual copying while keeping form fields and controls usable.
+document.addEventListener('contextmenu', (event) => {
+  if (!event.target.closest('input, textarea, select, button, a, [contenteditable="true"]')) {
+    event.preventDefault();
+  }
+});
+
+document.addEventListener('dragstart', (event) => {
+  if (event.target.closest('img, a')) event.preventDefault();
+});
+
+document.addEventListener('copy', (event) => {
+  if (!event.target.closest('input, textarea, [contenteditable="true"]')) {
+    event.preventDefault();
+  }
+});
+
+document.addEventListener('cut', (event) => {
+  if (!event.target.closest('input, textarea, [contenteditable="true"]')) {
+    event.preventDefault();
+  }
+});
+
+document.addEventListener('keydown', (event) => {
+  const key = event.key.toLowerCase();
+  const isCopyShortcut = (event.ctrlKey || event.metaKey) && ['c', 'x', 'u', 's'].includes(key);
+  const isDevToolsShortcut = event.key === 'F12' || ((event.ctrlKey || event.metaKey) && event.shiftKey && ['i', 'j', 'c'].includes(key));
+  if (isCopyShortcut || isDevToolsShortcut) {
+    const editable = event.target.closest('input, textarea, [contenteditable="true"]');
+    if (!editable || isDevToolsShortcut) event.preventDefault();
+  }
+});
+
 
 
